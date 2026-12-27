@@ -36,7 +36,7 @@ export class XpHpEnergyCalculator implements Component {
     private inject(): void {
         const characterExperience = this.window.Character.getExperience4Level();
         const characterMaxExperience = this.window.Character.getMaxExperience4Level();
-        const nextLevelExperience = characterExperience - characterMaxExperience;
+        const nextLevelExperience = characterExperience - Number(characterMaxExperience);
         const uiExperienceBar = this.window.$('#ui_experience_bar');
 
         if (!isNaN(nextLevelExperience) && Number(uiExperienceBar.data('experience')) !== characterExperience) {

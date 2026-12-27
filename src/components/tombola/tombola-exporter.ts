@@ -83,7 +83,6 @@ export class TombolaExporter implements Component {
         // Valentine
         if (response.prize) {
             const prize = response.prize.itemId;
-            // @ts-ignore
             const isFree = !!this.window.west.wof.WofManager.wofs.heartswof.mode.free;
             return this.save(
                 {
@@ -98,8 +97,7 @@ export class TombolaExporter implements Component {
         if (response && response.cost && response.stages) {
             const category = response.stages.length - 1;
             const prize = response.stages[category].rewards.item;
-            // @ts-ignore
-            const card = Number(data.card || response.card); // TODO: fix types
+            const card = Number(data.card || response.card);
 
             if (data.action === 'gamble') {
                 const level = card == 2 ? 'Left_card' : card == 1 ? 'Middle_card' : 'Right_card'; // left_card is 2, middle_card 1, right_card 0

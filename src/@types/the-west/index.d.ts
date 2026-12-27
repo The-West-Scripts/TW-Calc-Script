@@ -1,7 +1,7 @@
 declare global {
     export interface Number {
-        formatDuration: () => number;
-        formatDurationBuffWay(): () => string;
+        formatDuration(): string;
+        formatDurationBuffWay(): string;
     }
 
     export interface JQuery {
@@ -28,7 +28,7 @@ export namespace tw2gui {
 
         addButton(text: string, cb?: () => void): Dialog;
         setTitle(title: string): Dialog;
-        setText(text: string): Dialog;
+        setText(text: string | JQuery): Dialog;
         setWidth(width: number): Dialog;
         setHeight(height: number): Dialog;
         getMainDiv(): JQuery;
@@ -40,12 +40,12 @@ export namespace tw2gui {
         setTitle(title: string): TextInputDialog;
         setText(text: string): TextInputDialog;
         setPlaceholder(placeholder: string): TextInputDialog;
-        show(): void;
+        show(): TextInputDialog;
     }
 
     export interface Groupframe {
-        appendToContentPane(content: JQuery | string): Groupframe;
-        getMainDiv(): JQuery;
+        appendToContentPane(content: JQuery | HTMLElement | string): Groupframe;
+        getMainDiv(): HTMLElement;
     }
 
     export interface GroupframeConstructor {
@@ -53,15 +53,16 @@ export namespace tw2gui {
     }
 
     export interface DialogConstructor {
-        SYS_ERROR: string;
         SYS_WARNING: string;
+        SYS_USERERROR: string;
         SYS_OK: string;
+        SYS_QUESTION: string;
 
         new (title?: string, text?: string | JQuery, type?: string): Dialog;
     }
 
     export interface TextInputDialogConstructor {
-        new (title?: string, text?: string | JQuery, type?: string): TextInputDialog;
+        new (title?: string, text?: string, placeholder?: string, type?: string): TextInputDialog;
     }
 
     export interface Combobox<T> {
@@ -70,7 +71,7 @@ export namespace tw2gui {
         select(option: T): Combobox<T>;
         getMainDiv(): JQuery;
         getValue(): T;
-        addListener(cb: (this: Combobox<T>, value: T) => void): Combobox<T>;
+        addListener(cb: (value: T) => void): Combobox<T>;
     }
 
     export interface ComboboxConstructor {
@@ -87,7 +88,7 @@ export namespace tw2gui {
         setValue(val: string | number): Textfield;
         setLabel(label: JQuery | string): Textfield;
         addKeyUpListener(cb: () => void): Textfield;
-        addListener(cb: (this: Textfield) => void, ctx?: unknown, data?: unknown): Textfield;
+        addListener(cb: (value: string) => void): Textfield; // called on enter
     }
 
     export interface TextfieldConstructor {
@@ -100,7 +101,7 @@ export namespace tw2gui {
         setHeader(title: string): Selectbox<ValueType>;
         addItem(value: ValueType, label: string): Selectbox<ValueType>;
         addListener(callback: (value: ValueType) => void): Selectbox<ValueType>;
-        setWidth(width: ValueType): Selectbox<ValueType>;
+        setWidth(width: number): Selectbox<ValueType>;
         show(element: JQuery.ClickEvent): Selectbox<ValueType>;
     }
 
@@ -110,7 +111,6 @@ export namespace tw2gui {
 
     export interface Checkbox<T = boolean> {
         setId(id: string): Checkbox<T>;
-        setId(id: string, groupClass: string): Checkbox<T>;
         isSelected(): boolean;
         setRadiobutton(): Checkbox<T>;
         setLabel(label: string): Checkbox<T>;
@@ -119,18 +119,22 @@ export namespace tw2gui {
         setTooltip(tooltip: string): Checkbox<T>;
         setValue(value: T): Checkbox<T>;
         getValue(): T;
-        setCallback(cb: (this: Checkbox<T>) => void): Checkbox<T>;
+        setCallback(cb: (this: Checkbox<T>, state: boolean) => void): Checkbox<T>;
         getMainDiv(): JQuery;
     }
 
     export interface CheckboxConstructor {
-        new <T = boolean>(label: string, group?: string, callback?: (this: Checkbox<T>) => void): Checkbox<T>;
+        new <T = boolean>(
+            label: string,
+            group?: string,
+            callback?: (this: Checkbox<T>, state: boolean) => void,
+        ): Checkbox<T>;
     }
 
     export interface Button {
         setCaption(text: string): Button;
         click(cb: () => void): Button;
-        getMainDiv(): JQuery;
+        getMainDiv(): HTMLElement;
     }
 
     export interface ButtonConstructor {
@@ -138,7 +142,7 @@ export namespace tw2gui {
     }
 
     export interface UserMessage {
-        show: () => void;
+        show(): void;
     }
 
     export interface UserMessageConstructor {
@@ -146,11 +150,11 @@ export namespace tw2gui {
         TYPE_ERROR: 'error';
         TYPE_HINT: 'hint';
 
-        new (data: any, type?: 'success' | 'error' | 'hint'): UserMessage;
+        new (text?: string, type?: 'success' | 'error' | 'hint'): UserMessage;
     }
 
     export interface Window {
-        divMain: JQuery;
+        divMain: HTMLElement;
         draggable: boolean;
         id: string;
         sizeRange: { x: Array<number>; y: Array<number> };
@@ -160,17 +164,17 @@ export namespace tw2gui {
         addTab(title: string, id: string): Window;
         addTab(title: string, id: string, onActivate: () => void): Window;
         activateTab(id: string): Window;
-        appendToContentPane(content: JQuery | string): Window;
-        destroy(): Window;
+        appendToContentPane(content: JQuery | HTMLElement | string): Window;
+        destroy(): void;
         setSize(width: number, height: number): Window;
-        showLoader(): undefined;
-        hideLoader(): unknown;
+        showLoader(): void;
+        hideLoader(): void;
         bringToTop(): Window;
-        addEventListener(type: string, callback: (window: Window) => void): Window;
+        addEventListener(type: string, callback: (type: string, data: unknown) => void): Window;
     }
 
     export interface VerticalBar {
-        divMain: JQuery;
+        divMain: HTMLElement;
         currentPosition: number;
         horizontal: boolean;
 
@@ -178,15 +182,15 @@ export namespace tw2gui {
     }
 
     export interface Scrollpane {
-        divMain: JQuery;
+        divMain: HTMLElement;
         verticalBar: VerticalBar;
         clipPane: JQuery;
         contentPane: JQuery;
 
-        appendContent(content: JQuery | string): Scrollpane;
+        appendContent(content: JQuery | HTMLElement | string): Scrollpane;
         getContentPane(): JQuery;
-        getMainDiv(): JQuery;
-        scrollTo(x: number, y: number, absolute: boolean): Scrollpane;
+        getMainDiv(): HTMLElement;
+        scrollTo(x: number, y: number, absolute?: boolean): void;
         scrollToTop(): void;
         scrollToEnd(): void;
     }
@@ -215,12 +219,12 @@ export namespace tw2gui {
 
     export interface Plusminusfield {
         divMain: JQuery;
-        enabled: boolean;
+        enabled: boolean; // not in the game, added by tw2-patch.ts
 
         setMin(min: number): Plusminusfield;
         setMax(max: number): Plusminusfield;
         setValue(value: number): Plusminusfield;
-        setEnabled(isEnabled: boolean): Plusminusfield;
+        setEnabled(isEnabled: boolean): Plusminusfield; // not in the game, added by tw2-patch.ts
         getMax(): number;
         getMin(): number;
         getValue(): number;
@@ -229,6 +233,8 @@ export namespace tw2gui {
         getMainDiv(): JQuery;
     }
 
+    export type PlusminusfieldInputEvent = Event & { currentTarget: HTMLInputElement };
+
     export interface PlusminusfieldConstructor {
         new (
             id: string,
@@ -236,13 +242,11 @@ export namespace tw2gui {
             min_value: number,
             max_value: number,
             extra_points: number,
-            callbackPlus: (event: JQuery.ClickEvent<JQuery, { obj: Plusminusfield }>) => void,
-            callbackMinus: (event: JQuery.ClickEvent<JQuery, { obj: Plusminusfield }>) => void,
-            callbackWheel: (event: Event, delte: number, button: Plusminusfield) => void,
-            callbackInput: (
-                event: JQuery.ClickEvent<JQuery, { obj: tw2gui.Plusminusfield }>,
-                button: tw2gui.Plusminusfield,
-            ) => void,
+            // the callbacks return true when the value was changed
+            callbackPlus: (event: JQuery.ClickEvent<JQuery, { obj: Plusminusfield }>) => boolean,
+            callbackMinus: (event: JQuery.ClickEvent<JQuery, { obj: Plusminusfield }>) => boolean,
+            callbackWheel: (event: JQuery.TriggeredEvent, delta: number, button: Plusminusfield) => boolean,
+            callbackInput: (event: PlusminusfieldInputEvent, button: Plusminusfield) => boolean | void,
         ): Plusminusfield;
     }
 }
@@ -267,7 +271,7 @@ export type WofPaySpinHandler = unknown;
 
 export interface Wof {
     id: number;
-    mode: unknown;
+    mode: { free?: number }; // number of free spins
     name: string;
     notibar: unknown;
     prizes: unknown;
@@ -295,7 +299,7 @@ export interface WheelofFortuneGambleXHRResponse {
     payid: string | number; // travelling circus
     // easter
     prize?: {
-        itemEnchance: number;
+        itemEnhance: number;
         itemId: number;
     };
     picked?: [number, number]; // travelling fair only
@@ -308,22 +312,27 @@ export interface WheelofFortuneGambleXHRResponse {
     streak?: number; // easter
     cost?: unknown; // dotd
     stages?: Array<{ rewards: { item: number } }>; // dotd
+    card?: number; // dotd
     itemId?: number;
     itemEnhance?: number;
 }
 
 export interface WheelofFortune {
+    id: number;
+
     process(
         action: string,
         data: WofData,
-        callback: (this: WofContext, response: WheelofFortuneGambleXHRResponse) => void,
+        callback: (this: WofContext, response: WheelofFortuneGambleXHRResponse) => unknown,
         context: WofContext,
         window: tw2gui.Window,
-        errorCallback: () => void,
+        errorCallback?: () => void,
     ): void;
 }
 
 export interface WheelofFortuneConsructor {
+    prototype: WheelofFortune;
+
     new (): WheelofFortune;
 }
 
@@ -332,6 +341,7 @@ export interface WofData {
     action: string;
     enhance?: number; // absent on some actions, e.g. an octoberfest bribe
     payid: string | number;
+    card?: number; // dotd
 }
 
 interface WofDotdCardgameModel {
@@ -341,12 +351,21 @@ interface WofDotdCardgameModel {
 export interface WofDotdCardgameWindow {
     model: WofDotdCardgameModel;
 
-    requestData(action: string, data: WofData, callback: (response: WheelofFortuneGambleXHRResponse) => void): void;
+    requestData(
+        action: string,
+        data?: Partial<WofData>,
+        callback?: (response: WheelofFortuneGambleXHRResponse) => void,
+    ): void;
+}
+
+export interface WofManager {
+    wofs: Record<string, Wof>;
 }
 
 export interface WofObject {
     WheelofFortune: WheelofFortuneConsructor;
-    WofDotdCardgameWindow: WofDotdCardgameWindow & tw2gui.Window;
+    WofDotdCardgameWindow: WofDotdCardgameWindow;
+    WofManager: WofManager;
 }
 
 export interface West {
@@ -362,16 +381,17 @@ export interface WindowManager {
 
 export interface Game {
     locale: string;
-    version: string;
+    version: number | 'beta';
     gameURL: string;
     sesData: Record<string, unknown>;
 }
 
 export interface Task {
     wayData: {
-        date_done: number;
-        date_start: number;
-        queueId: number;
+        // empty when there is no way to the task
+        date_done?: number;
+        date_start?: number;
+        queueId?: number;
         x?: number;
         y?: number;
     };
@@ -407,15 +427,15 @@ export interface Character {
     charClass: string;
     level: number;
     getExperience4Level(): number;
-    getMaxExperience4Level(): number;
-    updateDailyTask(type: string, value: number): void;
+    getMaxExperience4Level(): number | string; // image html on the max level
+    updateDailyTask(type: 'playerduels' | 'quests' | 'crafts' | 'npcduels', count?: number): void;
     setProfessionSkill(value: number): void;
 }
 
 export interface TaskQueue {
     queue: Task[];
 
-    add(tasks: Task): void;
+    add(tasks: Task | Array<Task>): void;
 }
 
 export interface Job {
@@ -445,19 +465,19 @@ export interface Item {
     item_id: number;
     item_base_id: number;
     type: 'recipe' | string;
-    traderlevel: number;
+    traderlevel: number | null;
     spec_type: string;
-    skillcolor: unknown;
+    skillcolor?: CraftingRecipeDifficulty;
     max_level: number;
     min_level: number;
-    resources?: Array<{ item: number | Item; count: number }>; // recipe resouces
-    blocktime?: number; // cooldown after the recipe is crafted
+    resources?: Array<{ item: number; count: number }>; // recipe resources
+    blocktime?: number | null; // cooldown after the recipe is crafted
 }
 
 export interface ItemManager {
     isLoaded(): boolean;
     get(id: number): Item;
-    getByBaseId(id: number): Item;
+    getByBaseId(id: number, level?: number): Item;
 }
 
 export interface TheWestApi {
@@ -473,7 +493,7 @@ export interface TheWestApi {
 
 export interface GameScript {
     key: string;
-    name: string;
+    scriptName: string;
     minVersion: string;
     maxVersion: string;
     author: string;
@@ -528,15 +548,9 @@ export interface TaskJobConstructor {
 }
 
 export interface OnGoingEntry {
-    init(
-        image?: string,
-        callback?: () => void,
-        priority?: number,
-        tick_end?: unknown,
-        tick_interval?: unknown,
-    ): OnGoingEntry;
-    setTooltip(tooltip: string): OnGoingEntry;
-    setImageClass(cls: string): OnGoingEntry;
+    init(image?: string, callback?: () => void, priority?: number, tick_end?: unknown, tick_interval?: unknown): void;
+    setTooltip(tooltip: string): void;
+    setImageClass(cls: string): void;
 }
 
 export interface OnGoingEntryConstructor {
@@ -560,17 +574,17 @@ export interface InventoryItem {
 }
 
 export interface BagChange {
-    item_id: 1899000;
-    inv_id: 132048195;
-    count: 277;
+    item_id: number;
+    inv_id: number;
+    count: number;
 }
 
 export interface Bag {
     loaded: boolean;
     items_by_id: Record<number, InventoryItem>;
-    handleChanges(changes: Array<BagChange>, from: unknown): void;
-    updateChanges(changes: Array<BagChange>, from: unknown): void;
-    getItemByItemId(itemId: number): InventoryItem;
+    handleChanges(changes: Array<BagChange>, from?: unknown): void;
+    updateChanges(changes: Array<BagChange>, from?: unknown): void;
+    getItemByItemId(itemId: number): InventoryItem | undefined;
     getItemsByItemIds(itemIdList: Array<number>): Array<InventoryItem>;
     getItemCount(item_id: number): number;
 }
@@ -578,7 +592,7 @@ export interface Bag {
 export type CraftingRecipeDifficulty = 'easy' | 'middle' | 'hard';
 export interface CraftingRequirementsForRecipe {
     maxCount: number;
-    dependent: number;
+    dependent: boolean;
     requirements: Record<number, JQuery>;
 }
 
@@ -603,11 +617,11 @@ export interface PlayerProfileWindow {
 }
 
 export interface BankWindow {
-    DOM: string;
+    DOM: '*' | JQuery; // '*' until the window is opened
     Transfer: { fee: number };
 }
 
-export type FormatMoneyFunction = (number: number) => number;
+export type FormatMoneyFunction = (number: number) => string;
 
 export type SkillKey =
     | 'aim'
@@ -625,7 +639,7 @@ export type SkillKey =
     | 'reflex'
     | 'repair'
     | 'ride'
-    | 'show'
+    | 'shot'
     | 'swim'
     | 'tactic'
     | 'tough'
@@ -669,13 +683,13 @@ export type WearSlotKey =
 
 export interface Wear {
     wear: Record<WearSlotKey, InventoryItem>;
-    slots: Array<string>;
+    slots: Array<WearSlotKey>;
     item_ids: Array<number>;
     window: tw2gui.Window;
 
     open(): void;
     carry(item: InventoryItem): void;
-    get(type: string): InventoryItem;
+    get(type: string): InventoryItem | undefined;
 }
 
 export namespace tw2widget {
@@ -717,7 +731,7 @@ export interface BestSet {
 }
 
 export interface Calculator {
-    getBestSet(skills: Record<SkillKey, number>, jobId?: number): BestSet;
+    getBestSet(skills: Record<SkillKey, number>, jobId?: number): BestSet | undefined;
     getBestItems(skills: Record<SkillKey, number>, onlyWearable: boolean): Array<Item>;
 }
 
@@ -859,7 +873,7 @@ export interface ItemPopupConstructor {
 }
 
 export interface CharacterWindow {
-    window: tw2gui.Window;
+    window?: tw2gui.Window; // set only when opened
 }
 
 export interface TheWestWindow extends Window {

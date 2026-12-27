@@ -125,7 +125,7 @@ export class Recipe {
 
     isDependent(): boolean {
         const { dependent } = this.window.Crafting.checkRequirementsForRecipe(this.recipeId);
-        return dependent > 0;
+        return dependent;
     }
 
     isWithCooldown(): boolean {
@@ -303,12 +303,7 @@ export class Recipe {
 
     private getResources(): { items: Array<Resource>; widgets: Array<tw2widget.CraftingItem> } {
         const { ItemManager, tw2widget } = this.window;
-        const items = (this.item.resources || []).map(({ item, count }) => {
-            if (typeof item === 'number') {
-                return { item: ItemManager.get(item), count };
-            }
-            return { item, count };
-        });
+        const items = (this.item.resources || []).map(({ item, count }) => ({ item: ItemManager.get(item), count }));
         const widgets = items.map(resource => new tw2widget.CraftingItem(resource.item).setRequired(0, resource.count));
         return { items, widgets };
     }
@@ -368,11 +363,8 @@ function callbackWheel(window: TheWestWindow, delta: number, button: tw2gui.Plus
     return true;
 }
 
-function callbackInput(
-    event: JQuery.ClickEvent<JQuery, { obj: tw2gui.Plusminusfield }>,
-    button: tw2gui.Plusminusfield,
-) {
-    button.setValue(event.currentTarget.value * 1);
+function callbackInput(event: tw2gui.PlusminusfieldInputEvent, button: tw2gui.Plusminusfield) {
+    button.setValue(Number(event.currentTarget.value));
 }
 
 function addMinimapLink(tw2item: tw2widget.CraftingItem, window: TheWestWindow) {
