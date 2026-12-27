@@ -30,7 +30,7 @@ export class DuelCalcView implements TW2WindowView<WestCalcWindowTab> {
     private calcMaxDuelLevel: () => void = () => undefined;
     private calcExperience: () => void = () => undefined;
 
-    private getMaxDuelLevelCalculatorContent(): JQuery {
+    private getMaxDuelLevelCalculatorContent(): HTMLElement {
         const groupFrameContent = this.window.$(`<div><div><h4>${this.language.getTranslation(63)}</h4></div></div>`);
 
         const minDuelLevelOutput = $(`<span style="font-weight: bold"></span>`);
@@ -55,7 +55,7 @@ export class DuelCalcView implements TW2WindowView<WestCalcWindowTab> {
         return new this.window.west.gui.Groupframe().appendToContentPane(groupFrameContent).getMainDiv();
     }
 
-    private getMotivationCalculatorContent(): JQuery {
+    private getMotivationCalculatorContent(): HTMLElement {
         const groupFrameContent = this.window.$(`<div><div><h4>${this.language.getTranslation(64)}</h4></div></div>`);
 
         const duelLevelInput1 = new this.window.west.gui.Textfield()

@@ -77,7 +77,7 @@ describe('Initializer', () => {
 
         windowMock = new Mock<TheWestWindow>({
             Character: new Mock<Character>().Object,
-            Game: new Mock<Game>({ version: '2.136' }).Object,
+            Game: new Mock<Game>({ version: 2.136 }).Object,
             $: $,
             TheWestApi: {
                 register: () =>

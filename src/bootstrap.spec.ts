@@ -13,7 +13,7 @@ describe('bootstrap', () => {
         dependencyContainer = container.createChildContainer();
 
         windowMock = new Mock<TheWestWindow>({
-            Game: new Mock<Game>({ version: '2.136' }).Object,
+            Game: new Mock<Game>({ version: 2.136 }).Object,
             $: $,
             TheWestApi: {
                 register: () =>
