@@ -52,76 +52,69 @@ export class NearestJobs implements Component {
     @CatchErrors('NearestJobs.openNearestJobWindowByProductId')
     openNearestJobWindowByProductId(itemId: number): void {
         this.getMinimap(map => {
-            this.errorTracker.execute(() => {
-                this.logger.log(`finding the best nearby job for item = ${itemId}`);
-                const { JobList, MessageError, MessageHint } = this.window;
-                const lastPosition = getPlayerLastPosition(this.window);
-                if (!lastPosition) {
-                    return MessageError(this.language.getTranslation(227)).show();
-                }
-                // get job is for that item
-                const jobIds = JobList.getJobsIdsByItemId(itemId);
-                // based on that job ids get data of those jobs nearest to the player
-                const jobPromiseList: Array<Promise<JobViewWindowXHRResponse>> = [];
-                jobIds
-                    .map(jobId => JobList.getJobById(jobId))
-                    .forEach(job => {
+            this.logger.log(`finding the best nearby job for item = ${itemId}`);
+            const { JobList, MessageError, MessageHint } = this.window;
+            const lastPosition = getPlayerLastPosition(this.window);
+            if (!lastPosition) {
+                return MessageError(this.language.getTranslation(227)).show();
+            }
+            // get job is for that item
+            const jobIds = JobList.getJobsIdsByItemId(itemId);
+            // based on that job ids get data of those jobs nearest to the player
+            const jobPromiseList: Array<Promise<JobViewWindowXHRResponse>> = [];
+            jobIds
+                .map(jobId => JobList.getJobById(jobId))
+                .forEach(job => {
+                    if (!job) {
+                        return this.logger.warn('A job was expected to be found by its jobId, but it was not!');
+                    }
+                    const nearestJob = findNearestJob(job, lastPosition, map, this.logger);
+                    if (!nearestJob) {
+                        this.logger.warn(`Could not find a nearest job for (jobId: ${job.id})`, job, lastPosition, map);
+                        return;
+                    }
+                    jobPromiseList.push(this.getJobWindow(job.id, { x: nearestJob.x, y: nearestJob.y }));
+                });
+            if (!jobPromiseList.length) {
+                throw new Error(`Unable to find nearby jobs for item! (itemId: ${itemId})`);
+            }
+            const jobs = Promise.all(jobPromiseList);
+            jobs.then(jobViews => {
+                this.logger.log(`found nearby job views for item = ${itemId}`, jobViews);
+                this.errorTracker.execute(() => {
+                    let bestLuck = -Infinity;
+                    let bestJobIndex = -1;
+                    // find job with best luck for that item
+                    jobViews.forEach((jobView, index) => {
+                        const job = JobList.getJobById(jobView.id);
                         if (!job) {
-                            return this.logger.warn('A job was expected to be found by its jobId, but it was not!');
+                            throw new Error('Job not found!');
                         }
-                        const nearestJob = findNearestJob(job, lastPosition, map, this.logger);
-                        if (!nearestJob) {
-                            this.logger.warn(
-                                `Could not find a nearest job for (jobId: ${job.id})`,
-                                job,
-                                lastPosition,
-                                map,
+                        const isPlayerLevelSatisfied = job.level <= this.window.Character.level;
+                        const isWorkPointsSatisfied = job.malus <= jobView.jobSkillPoints;
+                        if (!(isPlayerLevelSatisfied || isWorkPointsSatisfied)) {
+                            this.logger.log(
+                                `player does not have enough work points or level to start the job = ${jobView.id}`,
                             );
                             return;
                         }
-                        jobPromiseList.push(this.getJobWindow(job.id, { x: nearestJob.x, y: nearestJob.y }));
-                    });
-                if (!jobPromiseList.length) {
-                    throw new Error(`Unable to find nearby jobs for item! (itemId: ${itemId})`);
-                }
-                const jobs = Promise.all(jobPromiseList);
-                jobs.then(jobViews => {
-                    this.logger.log(`found nearby job views for item = ${itemId}`, jobViews);
-                    this.errorTracker.execute(() => {
-                        let bestLuck = -Infinity;
-                        let bestJobIndex = -1;
-                        // find job with best luck for that item
-                        jobViews.forEach((jobView, index) => {
-                            const job = JobList.getJobById(jobView.id);
-                            if (!job) {
-                                throw new Error('Job not found!');
-                            }
-                            const isPlayerLevelSatisfied = job.level <= this.window.Character.level;
-                            const isWorkPointsSatisfied = job.malus <= jobView.jobSkillPoints;
-                            if (!(isPlayerLevelSatisfied || isWorkPointsSatisfied)) {
-                                this.logger.log(
-                                    `player does not have enough work points or level to start the job = ${jobView.id}`,
-                                );
-                                return;
-                            }
-                            const luck = getJobProductLuck(jobView, itemId);
-                            // the item id is not obtainable from the job, this case should not happen
-                            if (luck === false) {
-                                throw new Error('Item is not obtainable from the job!');
-                            }
-                            if (luck > bestLuck) {
-                                bestLuck = luck;
-                                bestJobIndex = index;
-                            }
-                        });
-                        if (bestJobIndex == -1) {
-                            return MessageHint(this.language.getTranslation(222)).show();
+                        const luck = getJobProductLuck(jobView, itemId);
+                        // the item id is not obtainable from the job, this case should not happen
+                        if (luck === false) {
+                            throw new Error('Item is not obtainable from the job!');
                         }
-                        // finally open the window!
-                        const bestJobView = jobViews[bestJobIndex];
-                        this.logger.log(`found best job for item = ${itemId}`, bestJobView);
-                        this.addTaskOrShowJobWindow(bestJobView.id, { type: 'window' });
+                        if (luck > bestLuck) {
+                            bestLuck = luck;
+                            bestJobIndex = index;
+                        }
                     });
+                    if (bestJobIndex == -1) {
+                        return MessageHint(this.language.getTranslation(222)).show();
+                    }
+                    // finally open the window!
+                    const bestJobView = jobViews[bestJobIndex];
+                    this.logger.log(`found best job for item = ${itemId}`, bestJobView);
+                    this.addTaskOrShowJobWindow(bestJobView.id, { type: 'window' });
                 });
             });
         });
@@ -134,8 +127,11 @@ export class NearestJobs implements Component {
      */
     @CatchErrors('NearestJobs.getMinimap')
     getMinimap(callback?: (map: MapAjaxResponse) => void, showUserMessage = false): void {
+        // the callback may run in the ajax response handler, where @CatchErrors does not catch its errors
+        const safeCallback = callback && this.errorTracker.catchErrors(callback);
+
         if (typeof this.map !== 'undefined') {
-            return callback?.(this.map);
+            return safeCallback?.(this.map);
         }
 
         if (showUserMessage) {
@@ -147,7 +143,7 @@ export class NearestJobs implements Component {
                 return new this.window.UserMessage(this.language.getTranslation(228)).show();
             }
             this.map = data;
-            callback?.(data);
+            safeCallback?.(data);
         });
     }
 
@@ -188,22 +184,20 @@ export class NearestJobs implements Component {
     }
 
     addTaskOrShowJobWindow(jobId: number, taskType: { type: 'startJob'; duration: number } | { type: 'window' }): void {
-        this.getMinimap(
-            this.errorTracker.catchErrors((map: MapAjaxResponse) => {
-                const jobPosition = this.find(jobId, map);
-                if (!jobPosition) {
-                    this.logger.error('Unable to find the nearest job!', jobId, map, jobPosition);
-                    return this.window.MessageError(this.language.getTranslation(229)).show();
-                }
+        this.getMinimap(map => {
+            const jobPosition = this.find(jobId, map);
+            if (!jobPosition) {
+                this.logger.error('Unable to find the nearest job!', jobId, map, jobPosition);
+                return this.window.MessageError(this.language.getTranslation(229)).show();
+            }
 
-                if (taskType && taskType.type === 'startJob') {
-                    const taskJob = new this.window.TaskJob(jobId, jobPosition.x, jobPosition.y, taskType.duration);
-                    return this.window.TaskQueue.add(taskJob);
-                }
+            if (taskType && taskType.type === 'startJob') {
+                const taskJob = new this.window.TaskJob(jobId, jobPosition.x, jobPosition.y, taskType.duration);
+                return this.window.TaskQueue.add(taskJob);
+            }
 
-                return this.window.JobWindow.open(jobId, jobPosition.x, jobPosition.y);
-            }),
-        );
+            return this.window.JobWindow.open(jobId, jobPosition.x, jobPosition.y);
+        });
     }
 
     onJobListChange(callback: (jobList: Array<number>) => void): void {
