@@ -39,7 +39,7 @@
         "@babel/plugin-transform-runtime": "^7.29.20",
         "@babel/preset-env": "^7.29.20",
         "@commitlint/cli": "^21.3.0",
-        "@commitlint/config-conventional": "^21.3.0",
+        "@commitlint/config-conventional": "~21.2.4",
         "@eslint/compat": "^2.1.1",
         "@eslint/js": "^10.0.1",
         "@rollup/plugin-babel": "^7.2.1",
