@@ -77,12 +77,21 @@ export class CraftService implements Component {
     }
 
     init(): any {
+        const { ItemManager, EventHandler } = this.window;
         // Patch game on update changes caller
         patchBagUpdateChanges(this.window, changes => {
             this.onBagChangeCallbacks.forEach(callback => callback(changes));
         });
         // Update last craft
         this.update();
+        // Using a recipe item learns it
+        EventHandler.listen('item_used', (itemId: number) => {
+            if (ItemManager.get(itemId).type === 'recipe') {
+                this.logger.log('a recipe was learned', itemId);
+                this.setLearnedRecipe(itemId);
+                this.onBagChangeCallbacks.forEach(callback => callback([]));
+            }
+        });
     }
 
     isProfession(profession: Profession): boolean {

@@ -264,10 +264,8 @@ export class Recipe {
             } else if (this.isLearnable()) {
                 // Show learn button
                 const learnButton = $('<span>' + this.language.getTranslation(209) + '</span>');
-                learnButton.on('click', () => {
-                    // When callback is called, the item was used
-                    ItemUse.use(this.recipeId, () => this.setIsLearned(), 'recipe');
-                });
+                // CraftService marks the recipe as learned when the item is used
+                learnButton.on('click', () => ItemUse.use(this.recipeId, [], 'recipe'));
                 underline(learnButton);
                 this.craft.append(learnButton);
             }
@@ -306,12 +304,6 @@ export class Recipe {
         const items = (this.item.resources || []).map(({ item, count }) => ({ item: ItemManager.get(item), count }));
         const widgets = items.map(resource => new tw2widget.CraftingItem(resource.item).setRequired(0, resource.count));
         return { items, widgets };
-    }
-
-    private setIsLearned(): void {
-        this.logger.log('a recipe was learned', this);
-        this.craftService.setLearnedRecipe(this.recipeId);
-        this.initMainDiv();
     }
 
     private isMyProfession(): boolean {
