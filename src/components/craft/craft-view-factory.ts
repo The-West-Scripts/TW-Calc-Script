@@ -23,7 +23,7 @@ export class CraftViewFactory {
         title: TW2WindowTranslation,
     ): TW2WindowView<CraftWindowTab, CraftWindowTabInitOptions> {
         this.logger.log('get window view of craft profession...', key);
-        let craftView: CraftView;
+        let craftView: CraftView | undefined;
         return {
             key,
             title,
@@ -34,18 +34,17 @@ export class CraftViewFactory {
                 }
                 setTimeout(() => {
                     this.errorTracker.execute(() => {
-                        craftView.show(options.showRecipe.id);
+                        craftView?.show(options.showRecipe.id);
                     });
                 }, 250);
                 loadCallback();
             },
             destroy: () => {
-                if (!craftView) {
-                    return;
-                }
-                craftView.destroy();
+                craftView?.destroy();
             },
             getMainDiv: (): JQuery => {
+                // called on every tab switch, unsubscribe the previous view from the bag changes
+                craftView?.destroy();
                 craftView = CraftView.of(
                     key,
                     this.craftService,
@@ -54,7 +53,6 @@ export class CraftViewFactory {
                     this.language,
                     this.errorTracker,
                 );
-                this.window['a' + key] = craftView;
                 return craftView.getMainDiv();
             },
         };

@@ -20,7 +20,7 @@ export class ErrorLogWindow extends TW2Window {
         textarea.setWidth(675);
         textarea.setReadonly();
         textarea.setContent(
-            log
+            [...log]
                 .reverse()
                 .map(err => {
                     const row: Array<string> = [err.name];

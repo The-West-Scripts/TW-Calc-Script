@@ -48,12 +48,8 @@ export class TombolaView {
             const tombolaList = Object.values(tombolaInfo).filter(tombola =>
                 tombolaUserList.hasOwnProperty(tombola.id),
             );
-            tombolaList.sort((a, b) => {
-                if (!!a.year || !!b.year) {
-                    return -1;
-                }
-                return Number(a.year) - Number(b.year);
-            });
+            // oldest first, tombolas without a year (e.g. travelling fair) at the beginning
+            tombolaList.sort((a, b) => Number(a.year || 0) - Number(b.year || 0));
             const combobox = new west.gui.Combobox<number>('TW_Calc_Tombola_list')
                 .addListener(value => this.apply(tombolaInfo, value))
                 .setWidth(250);

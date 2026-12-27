@@ -66,9 +66,11 @@ export class XpHpEnergyCalculator implements Component {
 
         const uiHealthBar = $('#ui_character_container > .health_bar');
 
-        if (Number(uiHealthBar.data('health')) !== characterHealth) {
+        const healthKey = `${characterHealth}/${characterMaxHealth}`;
+
+        if (uiHealthBar.data('health') !== healthKey) {
             this.logger.log('updating health indicator...');
-            uiHealthBar.data('health', characterHealth);
+            uiHealthBar.data('health', healthKey);
             uiHealthBar
                 .text(
                     characterHealth +
@@ -109,9 +111,11 @@ export class XpHpEnergyCalculator implements Component {
 
         const uiEnergyBar = this.window.$('#ui_character_container > .energy_bar');
 
-        if (Number(uiEnergyBar.data('energy')) !== characterEnergy) {
+        const energyKey = `${characterEnergy}/${characterMaxEnergy}`;
+
+        if (uiEnergyBar.data('energy') !== energyKey) {
             this.logger.log('updating energy indicator...');
-            uiEnergyBar.data('energy', characterEnergy);
+            uiEnergyBar.data('energy', energyKey);
             uiEnergyBar
                 .text(
                     characterEnergy +

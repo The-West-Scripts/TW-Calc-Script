@@ -64,12 +64,12 @@ export class NearestJobsDialog {
     private add(jobId: number, el: JQuery): void {
         this.logger.log('add new job to list...', jobId);
         const data = this.nearestJobs.getJobList();
-        const isSelected = Number(el.css('opacity')) === 1;
+        const index = data.indexOf(jobId);
 
-        if (isSelected) {
-            data.splice(data.indexOf(jobId), 1);
+        if (index !== -1) {
+            data.splice(index, 1);
             el.css('opacity', '0.5');
-        } else if (data.indexOf(jobId) === -1) {
+        } else {
             data.push(jobId);
             el.css('opacity', '1');
         }
@@ -84,7 +84,7 @@ export class NearestJobsDialog {
 
         const jobs = this.window.JobList.getSortedJobs('id');
         jobs.forEach(job => {
-            if (query && job.name.toLowerCase().search(query.toLowerCase()) == -1) {
+            if (query && !job.name.toLowerCase().includes(query.toLowerCase())) {
                 return;
             }
             $(`.job[data-job-id=${job.id}]`, jobsDiv).show();

@@ -83,7 +83,7 @@ function getShop($: JQueryStatic, shopType: string, townId: number): Promise<Arr
                 }
                 resolve(json.trader_inv.map(item => item.item_id));
             },
-        );
+        ).fail(() => reject());
     });
 }
 

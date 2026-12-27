@@ -17,7 +17,6 @@ export class DuelBar implements Component {
     private readonly lastPosition: { x: number; y: number } = { x: -1, y: -1 };
     private readonly onNearbyPlayersChangeCallbacks: Array<OnNearbyPlayersChangeCallback> = [];
     private nearbyPlayers: Array<DuelWindowPlayer> = [];
-    private updateInProgress = false;
 
     constructor(
         @inject('window') private window: TheWestWindow,
@@ -44,18 +43,15 @@ export class DuelBar implements Component {
     private update(): void {
         if (
             // if player position changed, update the duel bar
-            this.lastPosition.x !== this.window.Character.position.x &&
-            this.lastPosition.y !== this.window.Character.position.y &&
-            // do not try to updae it, if we are already updating it
-            !this.updateInProgress
+            this.lastPosition.x !== this.window.Character.position.x ||
+            this.lastPosition.y !== this.window.Character.position.y
         ) {
             this.logger.log('updating duel bar...');
-            this.updateInProgress = true;
+            // set before the request, so a failed one is neither repeated every second nor blocks later updates
+            this.lastPosition.x = this.window.Character.position.x;
+            this.lastPosition.y = this.window.Character.position.y;
             this.loadNearbyPlayers(
                 this.errorTracker.catchErrors(players => {
-                    this.lastPosition.x = this.window.Character.position.x;
-                    this.lastPosition.y = this.window.Character.position.y;
-                    this.updateInProgress = false;
                     this.logger.log('duel bar updated', this.lastPosition, players);
                 }),
             );

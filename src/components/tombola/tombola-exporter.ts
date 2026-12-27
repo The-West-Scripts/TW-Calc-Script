@@ -268,7 +268,7 @@ export class TombolaExporter implements Component {
             }
 
             let tombola: Array<Record<string, number>> | undefined;
-            let tombolaSpins: { total: number; free: number } | undefined;
+            let tombolaSpins = { total: 0, free: 0 };
 
             // parse tombola items
             try {
@@ -281,15 +281,16 @@ export class TombolaExporter implements Component {
                 // parse tombola spins
                 try {
                     tombolaSpins = JSON.parse(
-                        localStorage.getItem(`TWCalc_Tombola_Spins_${tombolaKey.id}_${tombolaKey.year}`) || '{}',
+                        localStorage.getItem(`TWCalc_Tombola_Spins_${tombolaKey.id}_${tombolaKey.year}`) ||
+                            JSON.stringify(tombolaSpins),
                     );
                 } catch (e) {
                     // pass
                 }
             }
 
-            if (typeof tombola === 'undefined' || typeof tombolaSpins === 'undefined') {
-                this.logger.log('invalid tombola data...', tombolaKey, tombola, tombolaSpins);
+            if (typeof tombola === 'undefined') {
+                this.logger.log('invalid tombola data...', tombolaKey);
                 continue;
             }
 

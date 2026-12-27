@@ -3,6 +3,7 @@ import { CatchErrors } from '../error-tracker/catch-errors';
 import { Component } from '../component.types';
 import { Config } from '../config/config';
 import { ErrorTracker } from '../error-tracker/error-tracker';
+import { escapeHtml } from '../../utils/escape-html';
 import { inject, singleton } from 'tsyringe';
 import { Language } from '../language/language';
 import { Logger } from '../logger/logger';
@@ -58,7 +59,7 @@ export class AlarmClock implements Component {
                 '</b></span><br /><span><b>' +
                 this.language.getTranslation(81) +
                 ':</b></span><br /><div>' +
-                datetime.caption.replace(/\n/g, '<br />') +
+                escapeHtml(datetime.caption).replace(/\n/g, '<br />') +
                 '</div></div>',
             this.window.west.gui.Dialog.SYS_WARNING,
         );

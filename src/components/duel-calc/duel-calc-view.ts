@@ -78,7 +78,8 @@ export class DuelCalcView implements TW2WindowView<WestCalcWindowTab> {
             .setWidth(100)
             .setLabel(`<img alt="motivation" src="images/job/motivation.png"> ${this.language.getTranslation(71)}`)
             .onlyNumeric()
-            .setValue(!duelMotivation ? 100 : duelMotivation * 100);
+            // 0 until the game loads it with the duel or saloon window
+            .setValue(Math.round((duelMotivation || 1) * 100));
 
         const output = $(`<div style="margin-top: 16px"></div>`);
 
@@ -105,7 +106,7 @@ export class DuelCalcView implements TW2WindowView<WestCalcWindowTab> {
     }
 }
 
-function getMaxDuelLevelFunction(
+export function getMaxDuelLevelFunction(
     duelLevelInput: tw2gui.Textfield,
     maxDuelLevelOutput: JQuery,
     minDuelLevelOutput: JQuery,
@@ -113,8 +114,9 @@ function getMaxDuelLevelFunction(
     return function () {
         const level = Number(duelLevelInput.getValue());
 
-        maxDuelLevelOutput.html(Math.floor(level * 1.4).toString());
-        minDuelLevelOutput.html(Math.ceil(level / 1.4).toString());
+        // integer factors, because e.g. 21 / 1.4 is 15.000000000000002 and would be rounded up to 16
+        maxDuelLevelOutput.html(Math.floor((level * 14) / 10).toString());
+        minDuelLevelOutput.html(Math.ceil((level * 10) / 14).toString());
     };
 }
 
@@ -138,7 +140,7 @@ function getDuelExperienceFunction(
             87,
         )} <b>${Math.round(experience)}</b> ${language.getTranslation(110)}</div><div>${language.getTranslation(
             199,
-        )} <b>${lost}<b> ${language.getTranslation(110)}</div>`;
+        )} <b>${lost}</b> ${language.getTranslation(110)}</div>`;
 
         duelExperienceOutput.html(output);
     };
