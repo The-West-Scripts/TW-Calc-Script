@@ -34,7 +34,7 @@ npm test
 To build the userscript run either:
 
 - `npm run build` - for production build (the build is slower, but the file is minified)
-- `npm run build:dev` - for dev build
+- `npm run build:dev` - for dev build (the version has the commit sha in it, e.g. `2.11.7+ae726`)
 
 The userscript will be in `dist/TW_Calc.user.js` file.
 

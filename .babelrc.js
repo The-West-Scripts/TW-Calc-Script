@@ -33,7 +33,8 @@ function getPresetEnvConfig(env) {
 }
 
 function getSearchAndReplaceRules() {
-    const { version, author, contributors } = require('./package.json');
+    const { author, contributors } = require('./package.json');
+    const version = require('./version.js');
 
     const values = {
         VERSION: version,

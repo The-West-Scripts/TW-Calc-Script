@@ -8,7 +8,8 @@ const terser = require('@rollup/plugin-terser');
 const fs = require('fs');
 const path = require('path');
 
-const { version, author, contributors } = require('./package.json');
+const { author, contributors } = require('./package.json');
+const version = require('./version.js');
 
 const bannerPath = path.join(__dirname, 'banner.js');
 const injectorPath = path.join(__dirname, 'injector.js');
