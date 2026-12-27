@@ -4,7 +4,7 @@ UserScript for the browser game The-West. Setup, build, lint, commit and release
 
 ## Game source
 
-The game's client code is a reference in `context/The-West_en_DK/tw2game.en_DK.js` (en_DK world, saved 2026-12-27).
+The game's client code is a reference in `context/The-West/tw2game.en_DK.js` (en_DK world, saved 2026-12-27).
 Check it before you patch a game function, add a type to `src/@types/the-west/index.d.ts` or debug a break after a game update.
 
 -   It is context only, **not part of the build**, and it is InnoGames' code (see [context/README.md](./context/README.md)).
