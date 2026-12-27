@@ -70,7 +70,7 @@ export class CharacterView implements TW2WindowView<WestCalcWindowTab> {
         if (!this.battleCalc.isAvailable()) {
             // kick off a (re)load in the background so reopening this window recovers it
             this.battleCalc.load();
-            return $('<div>Battle calc core script is not loaded yet, reopen this window in a few seconds.</div>');
+            return $(`<div>${this.language.getTranslation(241)}</div>`);
         }
 
         const html = $('<div id="BattleCalcCharacterView"></div>');

@@ -63,6 +63,6 @@ export class AlarmClock implements Component {
                 '</div></div>',
             this.window.west.gui.Dialog.SYS_WARNING,
         );
-        dialog.addButton('Ok').show();
+        dialog.addButton('ok').show();
     }
 }

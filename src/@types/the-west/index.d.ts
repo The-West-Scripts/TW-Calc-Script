@@ -609,7 +609,7 @@ export interface Player {
 }
 
 export interface SaloonWindow {
-    startDuel: (playerId: number) => void;
+    startDuel: (playerId: number, allianceId?: number) => void; // asks first when it is your alliance
 }
 
 export interface PlayerProfileWindow {

@@ -1,4 +1,5 @@
 import { ErrorTracker } from '../error-tracker/error-tracker';
+import { escapeHtml } from '../../utils/escape-html';
 import { Language } from '../language/language';
 import { TheWestWindow } from '../../@types/the-west';
 import { TW2WindowFactoryView } from '../tw2-window/tw2-window.types';
@@ -108,11 +109,24 @@ export class WearableView implements TW2WindowFactoryView {
         if (typeof this.wearable === 'undefined') {
             throw new Error('No wearable is selected!');
         }
-        const { MessageSuccess } = this.window;
-        this.config.remove(this.wearable.config.id);
-        this.wearable = undefined;
-        this.show(false);
-        MessageSuccess().show();
+        const { west, MessageSuccess } = this.window;
+        const { id, name } = this.wearable.config;
+        new west.gui.Dialog(
+            this.language.getTranslation(171),
+            `<div><b>${escapeHtml(getViewName(this.language, name))}</b><br />${this.language.getTranslation(
+                123,
+            )}</div>`,
+        )
+            .addButton('ok', () =>
+                this.errorTracker.execute(() => {
+                    this.config.remove(id);
+                    this.wearable = undefined;
+                    this.show(false);
+                    MessageSuccess(this.language.getTranslation(165)).show();
+                }),
+            )
+            .addButton('cancel')
+            .show();
     }
 
     @CatchErrors('WearableView.bindSelectBox()')
@@ -121,7 +135,7 @@ export class WearableView implements TW2WindowFactoryView {
             .setHeader(this.language.getTranslation(170))
             .setWidth(300);
         this.config.list().forEach(item => {
-            selectBox.addItem(item.id, getViewName(item.name));
+            selectBox.addItem(item.id, getViewName(this.language, item.name));
         });
         selectBox.addListener(itemId => this.errorTracker.execute(() => this.show(itemId)));
         selectBox.show(to);
@@ -139,7 +153,7 @@ export class WearableView implements TW2WindowFactoryView {
                 $(itemDOM).css('opacity', '0.5');
             }
         } else {
-            MessageError('Loading...').show();
+            MessageError(this.language.getTranslation(143)).show();
             this.logger.warn('bag is not loaded, cannot wear an item...');
         }
     }
@@ -205,7 +219,7 @@ export class WearableView implements TW2WindowFactoryView {
                 itemsDOM: [],
             };
             // set caption
-            this.caption.text(getViewName(wearableConfig.name));
+            this.caption.text(getViewName(this.language, wearableConfig.name));
 
             // get items
             wearableDOM.itemsDOM = wearableConfig.items.map(itemId => {
@@ -262,6 +276,6 @@ export class WearableView implements TW2WindowFactoryView {
     }
 }
 
-export function getViewName(name?: string): string {
-    return name || 'unnamed';
+export function getViewName(language: Language, name?: string): string {
+    return name || language.getTranslation(249);
 }

@@ -78,7 +78,7 @@ export class Updater implements Component {
                 }<br/></br><b>${this.language.getTranslation(112)}?</b></br>${updaterResponse.news}</div>`,
                 west.gui.Dialog.SYS_WARNING,
             )
-                .addButton('Download', () => this.doUpdate())
+                .addButton(this.language.getTranslation(240), () => this.doUpdate())
                 .addButton(this.language.getTranslation(80), () => undefined)
                 .show();
         } else {

@@ -112,14 +112,12 @@ export class TombolaView {
         if (tombolaInfo.type === 'valentine') {
             content.append(
                 '<span style="font-size: 15px; text-align: right; margin-left: 20px; font-weight: bold">' +
+                    this.language.getTranslation(248) +
+                    ': ' +
                     spins.free +
-                    ' free ' +
-                    pluralize(spins.free, 'spin') +
-                    ' of ' +
+                    ' / ' +
                     spins.total +
-                    ' total ' +
-                    pluralize(spins.total, 'spin') +
-                    '</span></h2>',
+                    '</span>',
             );
         }
         // TODO: spins for other tombola
@@ -165,13 +163,6 @@ function getContainer(window: TheWestWindow, level: number): JQuery {
             bg +
             '; float: left; width: 613px; margin: 10px; padding: 10px; border: 3px solid #a49e97; border-radius: 8px; box-shadow: 0 0 20px inset; opacity: 0.9; left: 0; right: 0; top: 0; bottom: 0;"></div>',
     );
-}
-
-function pluralize(count: number, word: string) {
-    if (count == 1) {
-        return word;
-    }
-    return word + 's';
 }
 
 function getTombolaHeader(tombolaExporter: TombolaExporter, tombolaInfo: TombolaInfo): string {

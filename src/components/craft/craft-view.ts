@@ -74,7 +74,11 @@ export class CraftView {
             return a.getMaxLevel() - b.getMaxLevel();
         });
 
-        this.noResults = $('<div style="margin: 8px; text-align: center; font-weight: bold;"><p>No results</p></divs>');
+        this.noResults = $(
+            `<div style="margin: 8px; text-align: center; font-weight: bold;"><p>${this.language.getTranslation(
+                242,
+            )}</p></div>`,
+        );
         this.noResults.hide();
 
         this.collapseAll = this.getCollapseAllDiv();
@@ -124,7 +128,7 @@ export class CraftView {
                 .setSelected(value === null)
                 .setRadiobutton()
                 // add a tooltip for easy/middle/hard
-                .setTooltip(index ? difficultyTitle[index - 1] : 'All');
+                .setTooltip(index ? difficultyTitle[index - 1] : this.language.getTranslation(243));
 
             checkbox.setCallback(() => {
                 this.filters.difficulty = checkbox.getValue();
@@ -220,7 +224,9 @@ export class CraftView {
             $(
                 '<a href="//tw-calc.net/craft/' +
                     this.profession +
-                    '" target="_blank" title="Show this profession on tw-calc.net"><div style="background-position: 0 0; background-image: url(' +
+                    '" target="_blank" title="' +
+                    this.language.getTranslation(245) +
+                    '"><div style="background-position: 0 0; background-image: url(' +
                     twCalcIcon +
                     '); width: 25px; height: 25px; position: absolute; bottom: 0; left: 5px"></div></a>',
             ),

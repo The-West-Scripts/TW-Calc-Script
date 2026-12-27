@@ -1,4 +1,5 @@
 import { inject, singleton } from 'tsyringe';
+import { Language } from '../language/language';
 import { Logger } from '../logger/logger';
 import { Storage } from '../storage/storage';
 import { StorageKey } from '../storage/storage.types';
@@ -21,6 +22,7 @@ export class LocalSettingsExporter {
         @inject('window') private readonly window: TheWestWindow,
         private readonly storage: Storage,
         private readonly logger: Logger,
+        private readonly language: Language,
     ) {}
 
     public setSettings(serializedSettings: string): boolean {
@@ -28,7 +30,7 @@ export class LocalSettingsExporter {
             this.setSerializedSettings(serializedSettings);
         } catch (e) {
             this.logger.error(e);
-            this.window.MessageError('Unable to deserialize settings!').show();
+            this.window.MessageError(this.language.getTranslation(233)).show();
             return false;
         }
         return true;
@@ -57,9 +59,9 @@ export class LocalSettingsExporter {
             failures--;
         }
         if (!failures) {
-            this.window.MessageSuccess('Successful!').show();
+            this.window.MessageSuccess(this.language.getTranslation(165)).show();
         } else {
-            this.window.MessageHint(`Unable to import some settings! (${failures})`).show();
+            this.window.MessageHint(`${this.language.getTranslation(234)} (${failures})`).show();
         }
     }
 
