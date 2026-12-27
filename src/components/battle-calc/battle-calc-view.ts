@@ -383,7 +383,7 @@ export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Compone
     }
 
     private getCachedInputValue<T>(key: string): T {
-        const cachedInput = this.getCachedInput();
+        const cachedInput: Record<string, any> = this.getCachedInput();
         if (!cachedInput) {
             throw new Error();
         }
@@ -394,7 +394,7 @@ export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Compone
     }
 
     private setCachedInputValue<T extends string | boolean | number>(key: string, value: T) {
-        const cachedInput = this.getCachedInput();
+        const cachedInput: Record<string, any> = this.getCachedInput();
         if (!(key in cachedInput)) {
             throw new Error(`key "${key}" does not exist on battle calc view input!`);
         }

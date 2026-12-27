@@ -67,14 +67,14 @@ export class Craft implements Component {
         }
     }
 
-    private getCurrentProfession(): Profession | 0 {
-        return this.window.Character.professionId || 0;
+    private getCurrentProfession(): Profession | undefined {
+        return this.window.Character.professionId || undefined;
     }
 
     private getRecipeForProduct(productId: number): number | null {
         // Calculate the cache for future faster lookup
         if (!this.productRecipe) {
-            const productRecipe = (this.productRecipe = {});
+            const productRecipe: Record<number, number> = (this.productRecipe = {});
             Object.values(recipes).forEach(professionRecipes => {
                 professionRecipes.forEach(recipeId => {
                     const craftItemId = this.window.ItemManager.get(recipeId).craftitem;

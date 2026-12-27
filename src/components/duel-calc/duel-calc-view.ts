@@ -12,7 +12,10 @@ export class DuelCalcView implements TW2WindowView<WestCalcWindowTab> {
         translation: 215,
     };
 
-    constructor(@inject('window') private readonly window: TheWestWindow, private readonly language: Language) {}
+    constructor(
+        @inject('window') private readonly window: TheWestWindow,
+        private readonly language: Language,
+    ) {}
 
     init(): void {
         this.calcMaxDuelLevel();

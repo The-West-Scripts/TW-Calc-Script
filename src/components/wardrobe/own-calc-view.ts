@@ -147,12 +147,12 @@ export class OwnCalcView {
         const { west, Bag, Wear, ItemManager } = this.window;
         const bestSet = west.item.Calculator.getBestSet(wearable.config);
         const bestSetItems = (bestSet && bestSet.getItems()) || [];
-        const bestSetItemsByType: Partial<Record<WearSlotKey, number>> = {};
+        const bestSetItemsByType: Partial<Record<string, number>> = {};
         bestSetItems.forEach(itemId => {
             bestSetItemsByType[ItemManager.get(itemId).type] = itemId;
         });
         const inventoryItems = Bag.getItemsByItemIds(bestSetItems);
-        const result: Partial<Record<WearSlotKey, number>> = {};
+        const result: Partial<Record<string, number>> = {};
 
         // find best items
         for (let i = 0; i < inventoryItems.length; i++) {

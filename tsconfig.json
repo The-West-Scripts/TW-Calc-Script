@@ -1,16 +1,14 @@
 {
     "compilerOptions": {
-        "baseUrl": ".",
         "target": "esnext",
         "module": "esnext",
-        "moduleResolution": "node",
+        "moduleResolution": "bundler",
         "sourceMap": true,
 
         "emitDecoratorMetadata": true,
         "experimentalDecorators": true,
 
         "strict": true,
-        "suppressImplicitAnyIndexErrors": true,
 
         "isolatedModules": false,
         "noUnusedLocals": true,
@@ -19,7 +17,8 @@
 
         "allowSyntheticDefaultImports": true,
 
-        "lib": ["es2015", "dom"]
+        "types": ["jasmine", "jquery"],
+        "lib": ["es2017", "dom"]
     },
     "include": ["src", "tests"],
     "exclude": ["node_modules", "dist"]

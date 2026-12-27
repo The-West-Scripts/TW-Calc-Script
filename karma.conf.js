@@ -1,4 +1,4 @@
-const rollupConfig = require('./rollup.config');
+const rollupConfig = require('./rollup.config.cjs');
 
 module.exports = config => {
     const rollupPreprocessor = {

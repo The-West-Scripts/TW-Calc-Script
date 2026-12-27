@@ -3,7 +3,7 @@ import { BattleCalcInput } from './battle-calc.types';
 import { Config } from '../config/config';
 import { inject, singleton } from 'tsyringe';
 import { Language } from '../language/language';
-import { TheWestWindow } from '../../@types/the-west';
+import { SkillKey, TheWestWindow } from '../../@types/the-west';
 import { TW2WindowTranslation, TW2WindowView } from '../tw2-window/tw2-window.types';
 import { WestCalcWindowTab } from '../west-calc/west-calc-window.types';
 
@@ -74,7 +74,7 @@ export class CharacterView implements TW2WindowView<WestCalcWindowTab> {
         }
 
         const html = $('<div id="BattleCalcCharacterView"></div>');
-        const skills = ['health', 'dodge', 'hide', 'aim', 'pitfall', 'leadership'];
+        const skills: Array<SkillKey> = ['health', 'dodge', 'hide', 'aim', 'pitfall', 'leadership'];
         const skillsContainer = new this.window.west.gui.Groupframe();
 
         for (let i = 0; i < skills.length; i++) {

@@ -3,7 +3,7 @@ const commonjs = require('@rollup/plugin-commonjs');
 const pluginNodeResolve = require('@rollup/plugin-node-resolve');
 const typescript = require('@rollup/plugin-typescript');
 
-const terser = require('rollup-plugin-terser');
+const terser = require('@rollup/plugin-terser');
 
 const fs = require('fs');
 const path = require('path');
@@ -20,7 +20,7 @@ const bannerConfig = {
 const extensions = ['.js', '.ts'];
 const { ENV = 'dev' } = process.env;
 
-const pluginTerser = terser.terser({
+const pluginTerser = terser({
     output: {
         comments: false,
     },
@@ -49,6 +49,8 @@ module.exports = {
         }),
         commonjs({
             include: /node_modules/,
+            // the default (true) wraps every module in a function, which made the script 25% bigger
+            strictRequires: 'auto',
         }),
         babel.babel({ babelHelpers: 'runtime', extensions, exclude: /node_modules/ }),
         ...(ENV !== 'test' ? [injector()] : []),
