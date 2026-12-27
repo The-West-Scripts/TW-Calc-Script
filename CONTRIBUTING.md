@@ -42,6 +42,14 @@ When developing, you will need to copy the contents of the script pretty often (
 it is handy to use shortcuts to place the script contents in the clipboard.
 On macOS, you can use _pbcopy_, example: `npm run build:dev && pbcopy < dist/TW_Calc.user.js`.
 
+### Game source
+
+The script patches and calls the game's own client code. A copy is in [context/](./context/README.md) as a reference for
+developers and AI agents, it is **not part of the build**. To update it, replace the file with a newer `tw2game.<locale>.js`
+from the game (browser dev tools, _Sources_ tab, while logged in).
+
+What the script relies on in the game is listed in [CLAUDE.md](./CLAUDE.md#what-we-use-from-the-game).
+
 ### Code style
 
 We use **eslint** for code linting nad **prettier** for code formatting.
