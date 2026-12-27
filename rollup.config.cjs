@@ -53,7 +53,7 @@ module.exports = {
             // the default (true) wraps every module in a function, which made the script 25% bigger
             strictRequires: 'auto',
         }),
-        babel.babel({ babelHelpers: 'runtime', extensions, exclude: /node_modules/ }),
+        babel.babel({ babelHelpers: 'bundled', extensions, exclude: /node_modules/ }),
         ...(ENV !== 'test' ? [injector()] : []),
         ...(ENV === 'prod' ? [pluginTerser] : []),
         ...(ENV !== 'test' ? [banner()] : []),

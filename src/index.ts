@@ -1,7 +1,4 @@
-// IMPORTANT! DO NOT REORDER THIS IMPORT, ./path MUST BE IMPORTED FIRST!
-import './patch';
 import 'reflect-metadata';
-import 'regenerator-runtime/runtime';
 
 import { bootstrap } from './bootstrap';
 import { container } from 'tsyringe';
