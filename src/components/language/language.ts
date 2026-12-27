@@ -73,7 +73,7 @@ export class Language implements Component {
         if (this.config.showUntranslated) {
             return 'untranslated';
         }
-        return en_us[`lang_${id}`] || 'undefined';
+        return (en_us as LanguagePack)[`lang_${id}`] || 'undefined';
     }
 
     getTranslator(): string {

@@ -62,7 +62,7 @@ export class Chests implements Component {
                 const data = {
                     chest: chestId,
                     count: 1,
-                    content: {},
+                    content: {} as Record<number, number>,
                     version: Game.version,
                 };
                 (effect.items || []).forEach(item => {

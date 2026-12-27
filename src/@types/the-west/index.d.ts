@@ -670,16 +670,7 @@ export interface CharacterSkills {
 }
 
 export type WearSlotKey =
-    | 'animal'
-    | 'belt'
-    | 'body'
-    | 'foot'
-    | 'head'
-    | 'neck'
-    | 'pants'
-    | 'right_arm'
-    | 'yield'
-    | 'left_arm';
+    'animal' | 'belt' | 'body' | 'foot' | 'head' | 'neck' | 'pants' | 'right_arm' | 'yield' | 'left_arm';
 
 export interface Wear {
     wear: Record<WearSlotKey, InventoryItem>;

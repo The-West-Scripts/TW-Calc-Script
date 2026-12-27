@@ -6,7 +6,7 @@
 
 Install the node from their official site or using nvm.
 
-1. [NodeJS](https://nodejs.org/en/) v20
+1. [NodeJS](https://nodejs.org/en/) v24
 
 ### Local development
 
@@ -33,8 +33,8 @@ npm test
 
 To build the userscript run either:
 
--   `npm run build` - for production build (the build is slower, but the file is minified)
--   `npm run build:dev` - for dev build
+- `npm run build` - for production build (the build is slower, but the file is minified)
+- `npm run build:dev` - for dev build
 
 The userscript will be in `dist/TW_Calc.user.js` file.
 
@@ -109,5 +109,5 @@ in-game dialog).
 To view logs in the browser console you need to build the userscript in the development environment (`npm run build:dev`),
 or enable debug mode by one of the following options:
 
--   Add `?tw-calc--debug=true` to the url (e.g. `https://sk9.the-west.sk/game.php?tw-calc--debug=true#`).
--   Set item `TWCalc_DEBUG` with any value to local storage. (`localStorage.setItem("TWCalc_DEBUG", "1")`). To disable logging again, remove the item from local storage.
+- Add `?tw-calc--debug=true` to the url (e.g. `https://sk9.the-west.sk/game.php?tw-calc--debug=true#`).
+- Set item `TWCalc_DEBUG` with any value to local storage. (`localStorage.setItem("TWCalc_DEBUG", "1")`). To disable logging again, remove the item from local storage.

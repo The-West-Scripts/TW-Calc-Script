@@ -9,8 +9,8 @@ Builds `dist/TW_Calc.user.js` and puts it on the clipboard so it can be pasted s
 
 `$ARGUMENTS`:
 
--   empty or `dev` → **dev build** (default): faster, not minified, debug logs enabled — use this for testing.
--   `prod` → production build: minified, slower; use only to sanity-check the shipped artifact.
+- empty or `dev` → **dev build** (default): faster, not minified, debug logs enabled — use this for testing.
+- `prod` → production build: minified, slower; use only to sanity-check the shipped artifact.
 
 ## Steps
 
@@ -36,5 +36,5 @@ Confirm the build succeeded and the script is on the clipboard, and remind to pa
 
 ## Notes
 
--   For testing prefer the **dev** build — debug logs can also be turned on via `?tw-calc--debug=true` in the URL or `localStorage.setItem("TWCalc_DEBUG", "1")`.
--   `dist/` is git-ignored, so this never affects the working tree.
+- For testing prefer the **dev** build — debug logs can also be turned on via `?tw-calc--debug=true` in the URL or `localStorage.setItem("TWCalc_DEBUG", "1")`.
+- `dist/` is git-ignored, so this never affects the working tree.

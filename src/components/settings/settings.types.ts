@@ -28,8 +28,8 @@ export interface SettingValues {
 export type SettingBehaviour<SettingName extends Setting = Setting> = SettingName extends SettingBoolean
     ? SettingCheckbox
     : SettingName extends SettingNumber
-    ? SettingCombobox
-    : never;
+      ? SettingCombobox
+      : never;
 
 export interface SettingAppearance<SettingName extends Setting = Setting> {
     name: SettingName;
@@ -44,8 +44,8 @@ export interface SettingController<SettingName extends Setting = Setting> extend
 export type Controller<SettingName extends Setting = Setting> = SettingName extends SettingBoolean
     ? tw2gui.Checkbox
     : SettingName extends SettingNumber
-    ? tw2gui.Combobox<any>
-    : never;
+      ? tw2gui.Combobox<any>
+      : never;
 
 export interface SettingCheckbox {
     type: 'checkbox';

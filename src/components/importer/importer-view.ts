@@ -12,7 +12,10 @@ export class ImporterView implements TW2WindowView<WestCalcWindowTab> {
         translation: 211,
     };
 
-    constructor(@inject('window') private readonly window: TheWestWindow, private readonly importer: Importer) {}
+    constructor(
+        @inject('window') private readonly window: TheWestWindow,
+        private readonly importer: Importer,
+    ) {}
 
     init(): void {
         this.importer.start();

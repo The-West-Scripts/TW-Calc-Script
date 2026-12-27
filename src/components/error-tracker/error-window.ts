@@ -6,7 +6,12 @@ import { TheWestWindow } from '../../@types/the-west';
 import { TW2Window } from '../tw2-window/tw2-window';
 
 export class ErrorWindow extends TW2Window {
-    constructor(window: TheWestWindow, errorTracker: ErrorTracker, logger: Logger, private config: Config) {
+    constructor(
+        window: TheWestWindow,
+        errorTracker: ErrorTracker,
+        logger: Logger,
+        private config: Config,
+    ) {
         // do not import language service because of circular dependencies
         super('TWCalcError', errorTracker, window, null, logger, {
             title: 'TW-Calc Error',

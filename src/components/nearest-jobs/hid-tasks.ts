@@ -2,7 +2,7 @@ import { Logger } from '../logger/logger';
 import { TheWestWindow } from '../../@types/the-west';
 
 export function hidTasks(logger: Logger, window: TheWestWindow) {
-    window['hidTasks'] = {
+    (window as any)['hidTasks'] = {
         // Quests
         50: {
             inv: {

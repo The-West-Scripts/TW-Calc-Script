@@ -38,5 +38,5 @@ export function bootstrap(dependencyContainer: DependencyContainer): TWCalcPubli
 
 function setUpdaterCallback(dependencyContainer: DependencyContainer, updater: Updater) {
     const window = dependencyContainer.resolve<TheWestWindow>('window');
-    window['TWCalc_updaterCallback'] = updater.callback.bind(updater);
+    (window as any)['TWCalc_updaterCallback'] = updater.callback.bind(updater);
 }

@@ -7,13 +7,13 @@ UserScript for the browser game The-West. Setup, build, lint, commit and release
 The game's client code is a reference in `context/The-West/tw2game.en_DK.js` (en_DK world, saved 2026-12-27).
 Check it before you patch a game function, add a type to `src/@types/the-west/index.d.ts` or debug a break after a game update.
 
--   It is context only, **not part of the build**, and it is InnoGames' code (see [context/README.md](./context/README.md)).
--   It is a snapshot, the live game may be newer. It is read-only reference, never import it or copy from it into `src/`.
--   It is 2.4 MB with very long lines, so do not read it whole. Search for a symbol and cut the output:
-    `grep -noE "Quest\.render=.{0,300}" <file>`
--   Texts are already translated in the file (each locale has its own build), so never match on them.
--   Two styles of definition: `west.define('west.wof.WheelofFortune', base, {...})` for classes, plain globals
-    (`Bag={...}`, `Quest.render=function`) for the rest.
+- It is context only, **not part of the build**, and it is InnoGames' code (see [context/README.md](./context/README.md)).
+- It is a snapshot, the live game may be newer. It is read-only reference, never import it or copy from it into `src/`.
+- It is 2.4 MB with very long lines, so do not read it whole. Search for a symbol and cut the output:
+  `grep -noE "Quest\.render=.{0,300}" <file>`
+- Texts are already translated in the file (each locale has its own build), so never match on them.
+- Two styles of definition: `west.define('west.wof.WheelofFortune', base, {...})` for classes, plain globals
+  (`Bag={...}`, `Quest.render=function`) for the rest.
 
 ## What we use from the game
 
@@ -33,9 +33,9 @@ Game functions we override (these break first when the game changes):
 | `west.wof.WofDotdCardgameWindow.requestData`      | `src/components/tombola/wof-patch.ts`           | export Day of the Dead spins                  |
 | `ItemUse.doIt`                                    | `src/components/chests/chests.ts`               | export chest contents                         |
 
--   `ItemUse.doIt` is patched by editing its source text: it needs the `EventHandler.signal('item_used'` call and the local names
-    `itemId` and `res` to stay in the function.
--   `west.wof.*` may not exist at startup, so `wof-patch.ts` polls until it does.
+- `ItemUse.doIt` is patched by editing its source text: it needs the `EventHandler.signal('item_used'` call and the local names
+  `itemId` and `res` to stay in the function.
+- `west.wof.*` may not exist at startup, so `wof-patch.ts` polls until it does.
 
 Game requests we send:
 

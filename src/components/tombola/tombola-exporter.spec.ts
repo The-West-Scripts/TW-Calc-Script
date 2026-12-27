@@ -74,7 +74,7 @@ describe('TombolaExporter', () => {
             {} as WindowLocalStorage['localStorage'],
             new Mock<TWCalcStorage>({
                 has: () => true,
-                getObject: <T>() => ({} as T),
+                getObject: <T>() => ({}) as T,
                 setObject: Mock.ANY_FUNC,
             }).Object,
             new Mock<Logger>({ log: Mock.ANY_FUNC, warn, error: Mock.ANY_FUNC }).Object,

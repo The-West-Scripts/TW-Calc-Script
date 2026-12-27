@@ -3,11 +3,11 @@ import { container } from 'tsyringe';
 
 export function isGameReady(window: Window): boolean {
     // jquery must be loaded
-    return typeof window['$'] !== 'undefined';
+    return typeof (window as any)['$'] !== 'undefined';
 }
 
 export function isAlreadyInjected(window: Window): boolean {
-    return typeof window['TW_Calc'] !== 'undefined';
+    return typeof (window as any)['TW_Calc'] !== 'undefined';
 }
 
 // inject script when the game is ready
@@ -28,7 +28,7 @@ export function inject<T>(
             return;
         }
         // inject the script
-        window['TW_Calc'] = injectScript<T>(bootstrapper, location);
+        (window as any)['TW_Calc'] = injectScript<T>(bootstrapper, location);
     }, 250);
     return injectInterval;
 }
