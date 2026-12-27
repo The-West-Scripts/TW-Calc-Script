@@ -42,6 +42,14 @@ When developing, you will need to copy the contents of the script pretty often (
 it is handy to use shortcuts to place the script contents in the clipboard.
 On macOS, you can use _pbcopy_, example: `npm run build:dev && pbcopy < dist/TW_Calc.user.js`.
 
+### Game source (local reference)
+
+The script patches and calls the game's own client code, so it helps to have that code at hand.
+Save the game's `tw2game.<locale>.js` (browser dev tools, _Sources_ tab, while logged in) to
+`context/The-West_<locale>/`. The `context/` folder is git-ignored: the code belongs to InnoGames, **do not commit it**.
+
+What the script relies on in the game is listed in [CLAUDE.md](./CLAUDE.md#what-we-use-from-the-game).
+
 ### Code style
 
 We use **eslint** for code linting nad **prettier** for code formatting.
