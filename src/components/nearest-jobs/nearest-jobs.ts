@@ -57,7 +57,7 @@ export class NearestJobs implements Component {
                 const { JobList, MessageError, MessageHint } = this.window;
                 const lastPosition = getPlayerLastPosition(this.window);
                 if (!lastPosition) {
-                    return MessageError("Unable to get player's latest position!").show();
+                    return MessageError(this.language.getTranslation(227)).show();
                 }
                 // get job is for that item
                 const jobIds = JobList.getJobsIdsByItemId(itemId);
@@ -144,7 +144,7 @@ export class NearestJobs implements Component {
 
         this.window.Ajax.get<MapAjaxResponse>('map', 'get_minimap', {}, (data): void => {
             if (data.error) {
-                return new this.window.UserMessage('Unable to fetch the map!').show();
+                return new this.window.UserMessage(this.language.getTranslation(228)).show();
             }
             this.map = data;
             callback?.(data);
@@ -193,7 +193,7 @@ export class NearestJobs implements Component {
                 const jobPosition = this.find(jobId, map);
                 if (!jobPosition) {
                     this.logger.error('Unable to find the nearest job!', jobId, map, jobPosition);
-                    return this.window.MessageError('Unable to find the nearest job!').show();
+                    return this.window.MessageError(this.language.getTranslation(229)).show();
                 }
 
                 if (taskType && taskType.type === 'startJob') {

@@ -110,12 +110,14 @@ export class SettingsView implements TW2WindowView<WestCalcWindowTab> {
             )
             .append(
                 new west.gui.Button()
-                    .setCaption('Error Log')
+                    .setCaption(this.language.getTranslation(239))
                     .click(() => this.errorTracker.open())
                     .getMainDiv(),
             )
             .append(
-                `</br><div style="margin-top: 8px;">Translated by <b>${this.language.getTranslator()}</b>.&nbsp;Thanks for the translation! Version: <b>v${
+                `</br><div style="margin-top: 8px;">${this.language.getTranslation(
+                    250,
+                )} <b>${this.language.getTranslator()}</b>. ${this.language.getTranslation(251)}: <b>v${
                     this.config.version
                 }</b></div>`,
             );
@@ -158,7 +160,7 @@ export class SettingsView implements TW2WindowView<WestCalcWindowTab> {
                     options: [
                         {
                             value: NearestJobsBarPosition.downTransparent,
-                            translation: `${this.language.getTranslation(187)} (transparent)`,
+                            translation: `${this.language.getTranslation(187)} (${this.language.getTranslation(244)})`,
                         },
                         { value: NearestJobsBarPosition.down, translation: this.language.getTranslation(187) },
                         { value: NearestJobsBarPosition.up, translation: this.language.getTranslation(186) },

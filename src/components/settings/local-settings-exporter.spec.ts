@@ -1,3 +1,4 @@
+import { Language } from '../language/language';
 import { LocalSettingsExporter } from './local-settings-exporter';
 import { Logger } from '../logger/logger';
 import { Mock } from 'ts-mocks';
@@ -13,6 +14,7 @@ describe('LocalSettingsExporter', () => {
             { MessageHint } as unknown as TheWestWindow,
             new Mock<Storage>({ setString }).Object,
             new Mock<Logger>({ warn: Mock.ANY_FUNC }).Object,
+            new Mock<Language>({ getTranslation: () => '' }).Object,
         );
 
         const imported = exporter.setSettings(

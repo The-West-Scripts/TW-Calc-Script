@@ -63,7 +63,7 @@ export class Craft implements Component {
                 tabInitOptions: { showRecipe: { id: recipeId } },
             });
         } else {
-            MessageError('There is no recipe for this product!').show();
+            MessageError(this.language.getTranslation(226)).show();
         }
     }
 

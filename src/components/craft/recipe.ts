@@ -18,6 +18,7 @@ export class Recipe {
     private readonly collapse: JQuery;
     private readonly difficulty: JQuery;
     private readonly recipeName: JQuery;
+    private plusMinusField?: tw2gui.Plusminusfield;
 
     private readonly resources: { items: Array<Resource>; widgets: Array<tw2widget.CraftingItem> };
     private readonly craftingItem: tw2widget.CraftingItem;
@@ -239,6 +240,7 @@ export class Recipe {
 
         // Add plus/minus field
         const plusMinusField = this.getPlusMinusField(isCraftable, maxCraftable);
+        this.plusMinusField = plusMinusField;
         this.craftAmount.empty().append(plusMinusField.getMainDiv());
 
         this.craft.empty();
@@ -312,7 +314,9 @@ export class Recipe {
 
     private getPlusMinusField(isCraftable: boolean, maxCraftable: number): tw2gui.Plusminusfield {
         const { west } = this.window;
-        const value = isCraftable ? 1 : maxCraftable;
+        // keep the amount set by the user, the field is recreated on every inventory change
+        const amount = this.plusMinusField?.enabled ? this.plusMinusField.getValue() : 1;
+        const value = isCraftable ? Math.min(Math.max(amount, 1), maxCraftable) : maxCraftable;
         const minValue = isCraftable ? 1 : maxCraftable;
 
         const plusMinusField = new west.gui.Plusminusfield(

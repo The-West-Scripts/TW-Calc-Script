@@ -101,14 +101,14 @@ export class DuelBar implements Component {
                 y: player.character_y,
             });
 
-            const title = 'Duel ' + player.player_name + ' (' + wayTime.formatDuration() + ')';
+            const title = `${this.language.getTranslation(246)} ${player.player_name} (${wayTime.formatDuration()})`;
             const avatar = this.window.$(`
                 <div style="display: inline-block; margin-right: 5px; cursor:pointer; position:relative; float: left;">
                     <div class="duel-bar-avatar">${player.avatar}</div>
                     <div style="color: #F8C57C; top: 5px; position: absolute; text-align: center; width: 100%; font-weight: bold; text-shadow: 1px 1px 1px black; font-size: 11px;">
                         ${player.duellevel}                    
                     </div>
-                    <img alt="${title}" onclick="SaloonWindow.startDuel(${player.player_id})" title="${title}" style="position: absolute; bottom: -22px; left: 11px; width: 50px;" src="/images/window/duels/charclass_${player.class}.png">
+                    <img alt="${title}" onclick="SaloonWindow.startDuel(${player.player_id}, ${player.alliance_id})" title="${title}" style="position: absolute; bottom: -22px; left: 11px; width: 50px;" src="/images/window/duels/charclass_${player.class}.png">
                     <div class="open_profile" title="${player.player_name}" onclick="PlayerProfileWindow.open(${player.player_id})" style="z-index: 3; width: 20px; height: 20px; display: none; cursor: pointer; position: absolute; left: -10px; top: 20px; background-image: url(/images/map/icons/instant-work-1.png);"></div>
                 </div>`);
 
@@ -125,7 +125,7 @@ export class DuelBar implements Component {
                 .attr('title', title)
                 .on('click', e => {
                     e.stopPropagation();
-                    this.window.SaloonWindow.startDuel(player.player_id);
+                    this.window.SaloonWindow.startDuel(player.player_id, player.alliance_id);
                 });
 
             avatar
@@ -155,7 +155,7 @@ export class DuelBar implements Component {
         bar.append(
             `<div class="tw2gui_window_buttons_close" style="position: absolute; right: -15px; top: 0;" title="${this.language.getTranslation(
                 189,
-            )} Duel Bar"></div>`,
+            )} ${this.language.getTranslation(247)}"></div>`,
         )
             .find('.tw2gui_window_buttons_close')
             .on('click', () => {

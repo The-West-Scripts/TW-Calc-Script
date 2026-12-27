@@ -67,7 +67,7 @@ export class OwnCalcView {
     @CatchErrors('OwnCalcView.showOwnCalcConfigDialog')
     private showOwnCalcConfigDialog(wearable: OwnCalcWearable): void {
         const { west } = this.window;
-        const dialog = new west.gui.Dialog(getViewName(wearable.name))
+        const dialog = new west.gui.Dialog(getViewName(this.language, wearable.name))
             .setWidth(462)
             .setHeight(294)
             .addButton(this.language.getTranslation(162))

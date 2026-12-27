@@ -33,13 +33,16 @@ export class NotepadView implements TW2WindowView<WestCalcWindowTab>, Component 
 
     @CatchErrors('NotepadView.clearNotes')
     private clearNotes(notepad: tw2gui.Textarea): void {
-        new this.window.west.gui.Dialog(this.language.getTranslation(123), this.language.getTranslation(123))
-            .addButton('Ok', () => {
+        new this.window.west.gui.Dialog(
+            `${this.language.getTranslation(210)}: ${this.language.getTranslation(35)}`,
+            this.language.getTranslation(123),
+        )
+            .addButton('ok', () => {
                 this.storage.remove(StorageKey.notepad);
                 notepad.setContent('');
                 this.window.MessageSuccess(this.language.getTranslation(89)).show();
             })
-            .addButton('Cancel')
+            .addButton('cancel')
             .show();
     }
 
@@ -57,15 +60,15 @@ export class NotepadView implements TW2WindowView<WestCalcWindowTab>, Component 
         const time = timeInput.getValue();
 
         if (!date.length) {
-            return MessageError('You must set a date for alarm clock!').show();
+            return MessageError(this.language.getTranslation(230)).show();
         } else if (!time.length) {
-            return MessageError('You must set a time for alarm clock!').show();
+            return MessageError(this.language.getTranslation(231)).show();
         } else if (this.alarmClock.getDate(date, time) <= Date.now() - 60 * 1000) {
-            return MessageError('You cannot set alarm clock with past date!').show();
+            return MessageError(this.language.getTranslation(232)).show();
         }
 
         new west.gui.Dialog(this.language.getTranslation(93), caption.getMainDiv())
-            .addButton('Ok', () => {
+            .addButton('ok', () => {
                 const alarm: AlarmClockAlarm = {
                     date,
                     time,
@@ -86,6 +89,11 @@ export class NotepadView implements TW2WindowView<WestCalcWindowTab>, Component 
             .setWidth(655)
             .setHeight(280)
             .setContent(this.storage.getString(StorageKey.notepad, ''));
+        // save while typing, the textarea is thrown away on a tab switch
+        textarea.getMainDiv().on(
+            'input',
+            this.errorTracker.catchErrors(() => this.storage.setString(StorageKey.notepad, textarea.getContent())),
+        );
         const leftActions = $('<div></div>');
         const rightActions = $('<div></div>');
 
