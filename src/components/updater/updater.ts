@@ -30,7 +30,7 @@ export class Updater implements Component {
                 id: this.window.Character.playerId,
                 world: this.window.Game.gameURL,
                 locale: this.window.Game.locale,
-                TWCalc: this.config.version,
+                TWCalc: this.getVersion(),
             },
             () => undefined,
             'jsonp',
@@ -39,10 +39,8 @@ export class Updater implements Component {
 
     callback(updaterResponse: UpdaterResponse): void {
         try {
-            if (
-                updaterResponse.version !== this.config.version &&
-                updaterResponse.beta_version != this.config.version
-            ) {
+            const version = this.getVersion();
+            if (updaterResponse.version !== version && updaterResponse.beta_version != version) {
                 this.showUpdaterWindow(updaterResponse);
             }
 
@@ -64,7 +62,7 @@ export class Updater implements Component {
 
     private showUpdaterWindow(updaterResponse: UpdaterResponse): void {
         const { west } = this.window;
-        const currentVersion = this.config.version;
+        const currentVersion = this.getVersion();
 
         if (west.gui.Dialog !== undefined) {
             new west.gui.Dialog(
@@ -87,7 +85,7 @@ export class Updater implements Component {
                     '\n\n' +
                     this.language.getTranslation(79) +
                     ': ' +
-                    this.config.version +
+                    this.getVersion() +
                     '\n' +
                     this.language.getTranslation(111) +
                     ': ' +
@@ -100,6 +98,11 @@ export class Updater implements Component {
 
             this.doUpdate();
         }
+    }
+
+    /** Version without the commit sha that dev builds have after "+". */
+    private getVersion(): string {
+        return this.config.version.split('+')[0];
     }
 
     private doUpdate(): void {
