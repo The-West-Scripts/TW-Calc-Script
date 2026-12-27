@@ -5,25 +5,55 @@ import { Logger } from '../logger/logger';
 import { Mock } from 'ts-mocks';
 
 describe('CraftService', () => {
-    it('does not treat a recipe that was only put in the bag as learned', () => {
-        const recipeId = 20000000;
-        const Bag = { updateChanges: jasmine.createSpy('updateChanges') };
-        const service = new CraftService(
+    const recipeId = 20000000;
+    const yieldId = 700000;
+
+    let Bag: { updateChanges: Function };
+    let service: CraftService;
+    let onChange: jasmine.Spy;
+    let itemUsed: (itemId: number) => boolean | void;
+
+    beforeEach(() => {
+        Bag = { updateChanges: jasmine.createSpy('updateChanges') };
+        service = new CraftService(
             {
                 $: { get: () => undefined },
                 Bag,
-                ItemManager: { get: () => ({ type: 'recipe' }) },
+                ItemManager: { get: (id: number) => ({ type: id === recipeId ? 'recipe' : 'yield' }) },
+                EventHandler: {
+                    listen: (event: string, callback: typeof itemUsed) => {
+                        expect(event).toBe('item_used');
+                        itemUsed = callback;
+                    },
+                },
             } as unknown as TheWestWindow,
-            new Mock<Logger>().Object,
+            new Mock<Logger>({ log: Mock.ANY_FUNC }).Object,
             new Mock<ErrorTracker>().Object,
         );
-        const onChange = jasmine.createSpy('onChange');
+        onChange = jasmine.createSpy('onChange');
         service.init();
         service.onBagChange(onChange);
+    });
 
+    it('does not treat a recipe that was only put in the bag as learned', () => {
         Bag.updateChanges([{ item_id: recipeId, inv_id: 1, count: 1 } as unknown as BagChange], undefined);
 
         expect(onChange).toHaveBeenCalled();
         expect(service.isRecipeLearned(recipeId)).toBe(false);
+    });
+
+    it('learns a recipe when its item is used and refreshes the subscribers', () => {
+        // the game removes a listener which returns true
+        expect(itemUsed(recipeId)).not.toBe(true);
+
+        expect(service.isRecipeLearned(recipeId)).toBe(true);
+        expect(onChange).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores other used items', () => {
+        itemUsed(yieldId);
+
+        expect(service.isRecipeLearned(yieldId)).toBe(false);
+        expect(onChange).not.toHaveBeenCalled();
     });
 });

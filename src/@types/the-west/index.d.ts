@@ -726,9 +726,9 @@ export interface WestItemUtilities {
 }
 
 export interface ItemUse {
-    use(itemId: number, callback: () => void, type: string): void;
-    doIt(itemId: number, callback: () => void): void;
-    doItOrigin?(itemId: number, callback: () => void): void;
+    use(itemId: number, bonuses: Array<string>, type: string): void;
+    doIt(itemId: number, itemCount: number): void;
+    doItOrigin?(itemId: number, itemCount: number): void; // not in the game, set by other scripts
 }
 
 export interface ItemUseWindowXHRResponse {
@@ -846,7 +846,9 @@ export interface MinimapWindow {
 }
 
 export interface EventHandler {
-    signal(event: string): void;
+    // the listener is removed when the callback returns true
+    listen(event: string, callback: (...args: Array<any>) => boolean | void): void;
+    signal(event: string, data?: Array<unknown>): void;
 }
 
 export interface ItemPopup {
