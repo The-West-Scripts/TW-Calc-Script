@@ -168,4 +168,28 @@ describe('TombolaExporter', () => {
         expect(warn.calls.mostRecent().args).toContain('error');
         expect(track).not.toHaveBeenCalled();
     });
+
+    it('migrates travelling fair stats, which have no spins stored', () => {
+        const setObject = jasmine.createSpy('setObject');
+        const exporter = new TombolaExporter(
+            { setInterval: () => 0, west: {} } as unknown as TheWestWindow,
+            Object.create(
+                { getItem: () => '[{"100":2}]' },
+                {
+                    TWCalc_Tombola_1: { value: '', enumerable: true },
+                },
+            ) as WindowLocalStorage['localStorage'],
+            new Mock<TWCalcStorage>({ has: () => false, setObject }).Object,
+            new Mock<Logger>({ log: Mock.ANY_FUNC }).Object,
+            new Mock<Config>({ website }).Object,
+            new Mock<Language>().Object,
+            new Mock<ErrorTracker>().Object,
+        );
+
+        exporter.init();
+
+        expect(setObject.calls.mostRecent().args[1]).toEqual({
+            1: { key: 1, spins: { total: 0, free: 0 }, levels: { 0: { 100: 2 } } },
+        });
+    });
 });

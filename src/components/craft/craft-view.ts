@@ -117,13 +117,13 @@ export class CraftView {
         filters.append(craftableCheckbox.getMainDiv());
         filters.append('&nbsp;|&nbsp;');
 
-        const difficultyFilters: Array<CraftingRecipeDifficulty | null> = [null, 'hard', 'medium', 'easy'];
+        const difficultyFilters: Array<CraftingRecipeDifficulty | null> = [null, 'hard', 'middle', 'easy'];
         difficultyFilters.forEach((value, index) => {
             const checkbox = new west.gui.Checkbox<CraftingRecipeDifficulty | null>('', 'TWCalc_CraftFilter')
                 .setValue(value)
                 .setSelected(value === null)
                 .setRadiobutton()
-                // add a tooltip for easy/medium/hard
+                // add a tooltip for easy/middle/hard
                 .setTooltip(index ? difficultyTitle[index - 1] : 'All');
 
             checkbox.setCallback(() => {
@@ -161,7 +161,7 @@ export class CraftView {
                 // Is craftable if only craftable is enabled
                 (!filters.craftableOnly || recipe.isCraftable()) &&
                 // Includes a search of search is defined
-                (!filters.search.length || recipe.getName().toLowerCase().search(filters.search.toLowerCase()) !== -1);
+                (!filters.search.length || recipe.getName().toLowerCase().includes(filters.search.toLowerCase()));
             if (visible) {
                 visibleCount++;
             }

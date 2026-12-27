@@ -136,11 +136,10 @@ export class WearableView implements TW2WindowFactoryView {
             const inventoryItem = Bag.getItemByItemId(itemId);
             if (typeof inventoryItem !== 'undefined') {
                 Wear.carry(inventoryItem);
+                $(itemDOM).css('opacity', '0.5');
             }
-            $(itemDOM).css('opacity', '0.5');
         } else {
-            MessageError('Loading...').show;
-            Bag.loadItems();
+            MessageError('Loading...').show();
             this.logger.warn('bag is not loaded, cannot wear an item...');
         }
     }

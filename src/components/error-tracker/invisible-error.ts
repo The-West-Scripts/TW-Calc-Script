@@ -2,12 +2,10 @@
  * Invisible error is tracked by the error tracked, but the error notification is not shown.
  */
 export class InvisibleError extends Error {
-    constructor(private readonly fromError: Error) {
+    constructor(fromError: Error) {
         super(fromError.message);
-    }
-
-    get stack(): string | undefined {
-        return this.fromError.stack;
+        // Error sets its own `stack` on the instance, so a getter on the prototype would never be used
+        this.stack = fromError.stack;
     }
 
     static of(fromError: Error): InvisibleError {

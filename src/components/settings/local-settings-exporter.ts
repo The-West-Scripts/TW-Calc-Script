@@ -39,7 +39,7 @@ export class LocalSettingsExporter {
         if (!Array.isArray(settings)) throw new Error('Array expected!');
         let failures = settings.length;
         for (const item of settings) {
-            if (typeof item !== 'object') {
+            if (typeof item !== 'object' || item === null) {
                 this.logger.warn('Object expected!');
                 continue;
             }
@@ -47,6 +47,10 @@ export class LocalSettingsExporter {
             const value = item['value'];
             if (!this.isValidKey(key)) {
                 this.logger.warn('Invalid key!', item);
+                continue;
+            }
+            if (typeof value !== 'string') {
+                this.logger.warn('Invalid value!', item);
                 continue;
             }
             this.storage.setString(key, value);

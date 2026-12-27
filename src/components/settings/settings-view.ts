@@ -65,7 +65,7 @@ export class SettingsView implements TW2WindowView<WestCalcWindowTab> {
 
                 elements.push({ ...appearance, controller: checkbox });
                 mainDiv.append(
-                    $(`<div style="margin: 3px 0" id="TWCalc_Setting_${name}"></div>`).append(checkbox.getMainDiv()),
+                    $(`<div style="margin: 3px 0" id="TWCalc_Settings_${name}"></div>`).append(checkbox.getMainDiv()),
                 );
             } else if (isNumberSetting(appearance)) {
                 const { behaviour, translation, name } = appearance;

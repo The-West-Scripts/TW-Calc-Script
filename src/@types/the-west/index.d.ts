@@ -568,7 +568,6 @@ export interface BagChange {
 export interface Bag {
     loaded: boolean;
     items_by_id: Record<number, InventoryItem>;
-    loadItems: () => void;
     handleChanges(changes: Array<BagChange>, from: unknown): void;
     updateChanges(changes: Array<BagChange>, from: unknown): void;
     getItemByItemId(itemId: number): InventoryItem;
@@ -576,7 +575,7 @@ export interface Bag {
     getItemCount(item_id: number): number;
 }
 
-export type CraftingRecipeDifficulty = 'easy' | 'medium' | 'hard';
+export type CraftingRecipeDifficulty = 'easy' | 'middle' | 'hard';
 export interface CraftingRequirementsForRecipe {
     maxCount: number;
     dependent: number;
