@@ -4,11 +4,10 @@ UserScript for the browser game The-West. Setup, build, lint, commit and release
 
 ## Game source
 
-The game's client code is a local reference in `context/The-West_en_DK/tw2game.en_DK.js` (en_DK world, saved 2026-12-27).
+The game's client code is a reference in `context/The-West_en_DK/tw2game.en_DK.js` (en_DK world, saved 2026-12-27).
 Check it before you patch a game function, add a type to `src/@types/the-west/index.d.ts` or debug a break after a game update.
 
--   It is **git-ignored and must never be committed**: it is InnoGames' proprietary code and this repository is public.
--   It exists only in the main checkout, not in git worktrees. From a worktree: `"$(git rev-parse --git-common-dir)/../context"`.
+-   It is context only, **not part of the build**, and it is InnoGames' code (see [context/README.md](./context/README.md)).
 -   It is a snapshot, the live game may be newer. It is read-only reference, never import it or copy from it into `src/`.
 -   It is 2.4 MB with very long lines, so do not read it whole. Search for a symbol and cut the output:
     `grep -noE "Quest\.render=.{0,300}" <file>`
