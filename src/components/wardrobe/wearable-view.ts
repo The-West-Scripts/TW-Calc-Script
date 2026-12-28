@@ -113,9 +113,7 @@ export class WearableView implements TW2WindowFactoryView {
         const { id, name } = this.wearable.config;
         new west.gui.Dialog(
             this.language.getTranslation(171),
-            `<div><b>${escapeHtml(getViewName(this.language, name))}</b><br />${this.language.getTranslation(
-                123,
-            )}</div>`,
+            `<div><b>${escapeHtml(getViewName(this.language, name))}</b></div>`,
         )
             .addButton('ok', () =>
                 this.errorTracker.execute(() => {
