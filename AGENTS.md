@@ -68,7 +68,9 @@ if they disagree with the game source, the game source is right.
 `Game.loaded` signals configuration only. Normal startup also waits for jQuery, a positive `Character.playerId`
 and `#ui_menubar`. Keep `src/components/updater/recovery.ts` first in `src/index.ts`, independent of app initialization.
 If the normal updater hasn't started after five seconds, recovery checks once jQuery, world, locale and player ID are
-available. Both paths claim `TWCalc_updaterCallback` before sending so they cannot issue duplicate checks.
+available. Both paths share `TWCalc_updaterCallback` so late startup can handle a pending reply or apply an
+already received cache reset without duplicating requests or prompts. Recovery uses a clickable download link
+because accepting a browser confirmation does not give `window.open` a user gesture.
 
 Game functions we override (these break first when the game changes):
 

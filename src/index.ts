@@ -3,8 +3,8 @@
  * dependency registration or bootstrap. It checks for updates only; it never starts the app.
  *
  * Normal startup: inject waits for the game, bootstrap resolves Initializer, and the
- * language callback starts the UI, updater and features. If recovery already sent the
- * update request, normal startup skips just that request and continues initializing.
+ * language callback starts the UI, updater and features. Normal startup joins a pending
+ * recovery check or applies its completed cache reset without prompting twice.
  *
  * If the userscript cannot execute at all, only the manager can check @updateURL in banner.js.
  */

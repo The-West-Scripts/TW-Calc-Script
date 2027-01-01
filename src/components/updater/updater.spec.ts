@@ -5,28 +5,31 @@ import { Logger } from '../logger/logger';
 import { Mock } from 'ts-mocks';
 import { scheduleUpdateFallback, UpdateWindow } from './update-check';
 import { Storage } from '../storage/storage';
+import { StorageKey } from '../storage/storage.types';
 import { Updater } from './updater';
 
 describe('Updater', () => {
     let get: jasmine.Spy;
-    let confirmSpy: jasmine.Spy;
     let open: jasmine.Spy;
     let win: UpdateWindow;
     let track: jasmine.Spy;
     let translate: jasmine.Spy;
+    let remove: jasmine.Spy;
+    let setString: jasmine.Spy;
 
     function createUpdater(version: string): Updater {
-        // Keep network requests and confirmation dialogs inside this game's window.
+        // Keep requests and update notices isolated from the test runner's document.
         get = jasmine.createSpy('get');
-        confirmSpy = jasmine.createSpy('confirm').and.returnValue(false);
         open = jasmine.createSpy('open');
+        remove = jasmine.createSpy('remove');
+        setString = jasmine.createSpy('setString');
         track = jasmine.createSpy('track');
         translate = jasmine.createSpy('translate').and.callFake(id => `translation ${id}`);
         win = {
             $: { get },
             Character: { playerId: 37, name: 'player' },
             Game: { gameURL: 'https://en.the-west.net', locale: 'en_DK' },
-            confirm: confirmSpy,
+            document: document.implementation.createHTMLDocument(),
             open,
             console: { error: jasmine.createSpy('error') },
         } as unknown as UpdateWindow;
@@ -37,14 +40,14 @@ describe('Updater', () => {
             { ...new Config(), version },
             new Mock<Logger>({ log: () => undefined, error: () => undefined }).Object,
             new Mock<Language>({ getTranslation: translate }).Object,
-            new Mock<Storage>({ has: () => true, getNumber: () => 1 }).Object,
+            new Mock<Storage>({ has: () => true, getNumber: () => 1, remove, setString }).Object,
             new Mock<ErrorTracker>({ track }).Object,
         );
     }
 
-    function respond(version: string, beta = ''): void {
+    function respond(version: string, beta = '', reset = '1'): void {
         // The update service invokes the global callback rather than jQuery's success handler.
-        win.TWCalc_updaterCallback!({ version, beta_version: beta, news: '', reset_language_pack: '1' });
+        win.TWCalc_updaterCallback!({ version, beta_version: beta, news: '', reset_language_pack: reset });
     }
 
     beforeEach(() => jasmine.clock().install());
@@ -60,7 +63,8 @@ describe('Updater', () => {
 
         // assert
         expect(get.calls.mostRecent().args[1].TWCalc).toBe('2.11.7');
-        expect(confirmSpy).not.toHaveBeenCalled();
+        expect(win.document.querySelector('a')).toBeNull();
+        expect(open).not.toHaveBeenCalled();
     });
 
     it('installs the response handler before requesting an update and skips the fallback after normal startup', () => {
@@ -75,7 +79,7 @@ describe('Updater', () => {
 
         // assert
         expect(get).toHaveBeenCalledTimes(1);
-        expect(confirmSpy).toHaveBeenCalledOnceWith(jasmine.stringMatching(/translation 77/));
+        expect(win.document.querySelector('a')?.textContent).toBe('translation 240');
         expect(open).not.toHaveBeenCalled();
     });
 
@@ -102,23 +106,78 @@ describe('Updater', () => {
         expect(get).toHaveBeenCalledTimes(1);
         expect(get.calls.mostRecent().args[1].id).toBe(37);
 
-        // assemble
-        confirmSpy.and.returnValue(true);
-
         // act
-        respond('99.0.0');
+        respond('99.0.0', '', '2');
 
         // assert
-        expect(confirmSpy).toHaveBeenCalledOnceWith(jasmine.stringMatching(/99\.0\.0/));
-        expect(open).toHaveBeenCalledOnceWith(
-            jasmine.stringMatching(/^https:\/\/tw-calc\.net\/script\/TW-Calc\.user\.js\?t=\d+$/),
-        );
+        const link = win.document.querySelector('a');
+        expect(link?.href).toMatch(/^https:\/\/tw-calc\.net\/script\/TW-Calc\.user\.js\?t=\d+$/);
+        expect(link?.target).toBe('_blank');
+        expect(win.document.body.textContent).toContain('99.0.0');
+        expect(open).not.toHaveBeenCalled();
+
+        // act
+        win.document.querySelector('button')?.click();
+
+        // assert
+        expect(win.document.querySelector('a')).toBeNull();
 
         // act
         updater.init();
 
         // assert
         expect(get).toHaveBeenCalledTimes(1);
+        expect(remove).toHaveBeenCalledOnceWith(StorageKey.languagePackLastUpdate);
+        expect(setString).toHaveBeenCalledOnceWith(StorageKey.languagePackReset, '2');
+        expect(win.document.querySelector('a')).toBeNull();
+    });
+
+    it('uses the loaded language and expires the cache when startup joins a pending recovery check', () => {
+        // assemble
+        const updater = createUpdater('2.11.7');
+        scheduleUpdateFallback(win);
+        jasmine.clock().tick(5000);
+
+        // act
+        updater.init();
+        respond('99.0.0', '', '2');
+
+        // assert
+        expect(get).toHaveBeenCalledTimes(1);
+        expect(win.document.querySelectorAll('a').length).toBe(1);
+        expect(win.document.querySelector('a')?.textContent).toBe('translation 240');
+        expect(remove).toHaveBeenCalledOnceWith(StorageKey.languagePackLastUpdate);
+        expect(setString).toHaveBeenCalledOnceWith(StorageKey.languagePackReset, '2');
+    });
+
+    it('keeps a translated download link available if the game button cannot open a tab', () => {
+        // assemble
+        const updater = createUpdater('2.11.7');
+        const buttons = new Map<string, () => void>();
+        class Dialog {
+            addButton(label: string, click: () => void) {
+                buttons.set(label, click);
+                return this;
+            }
+            show() {}
+        }
+        Object.assign(win, { west: { gui: { Dialog } } });
+        open.and.returnValue(null);
+
+        // act
+        updater.init();
+        respond('2.11.8');
+
+        // assert
+        expect(win.document.querySelector('a')).toBeNull();
+        expect(open).not.toHaveBeenCalled();
+
+        // act
+        buttons.get('translation 240')?.();
+
+        // assert
+        expect(open).toHaveBeenCalledTimes(1);
+        expect(win.document.querySelector('a')?.textContent).toBe('translation 240');
     });
 
     it('does not offer a downgrade when the recovery check matches the beta version', () => {
@@ -131,7 +190,7 @@ describe('Updater', () => {
         respond('2.0.0', get.calls.mostRecent().args[1].TWCalc);
 
         // assert
-        expect(confirmSpy).not.toHaveBeenCalled();
+        expect(win.document.querySelector('a')).toBeNull();
         expect(open).not.toHaveBeenCalled();
     });
 
@@ -157,7 +216,7 @@ describe('Updater', () => {
 
         // assert
         expect(get).toHaveBeenCalledTimes(2);
-        expect(confirmSpy).toHaveBeenCalledTimes(1);
+        expect(win.document.querySelectorAll('a').length).toBe(1);
     });
 
     it('still offers the update if the normal prompt fails while reading translations', () => {
@@ -171,7 +230,9 @@ describe('Updater', () => {
 
         // assert
         expect(win.console.error).toHaveBeenCalled();
-        expect(confirmSpy).toHaveBeenCalledOnceWith(jasmine.stringMatching(/2\.11\.7.*\n.*2\.11\.8/));
+        expect(win.document.body.textContent).toContain('2.11.7');
+        expect(win.document.body.textContent).toContain('2.11.8');
+        expect(win.document.querySelectorAll('a').length).toBe(1);
         expect(open).not.toHaveBeenCalled();
     });
 });

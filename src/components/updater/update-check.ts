@@ -3,9 +3,16 @@ import { UPDATE_URL, VERSION, WEBSITE } from '../../constants';
 import type { TheWestWindow } from '../../@types/the-west';
 import type { UpdaterResponse } from './updater.types';
 
-// Both paths share the callback name expected by the update service.
+type UpdateHandler = (response: UpdaterResponse, version: string, showPrompt: boolean) => void;
+
+// Keep the handoff on the page's JSONP callback so separate injections share one request.
+interface UpdateCallback {
+    (response: UpdaterResponse): void;
+    attach?(handler: UpdateHandler): void;
+}
+
 export type UpdateWindow = TheWestWindow & {
-    TWCalc_updaterCallback?: (response: UpdaterResponse) => void;
+    TWCalc_updaterCallback?: UpdateCallback;
 };
 
 /**
@@ -46,21 +53,25 @@ export function scheduleUpdateFallback(window: Window): void {
 
 /**
  * TWCalc_updaterCallback is both the JSONP entry point and the page's duplicate-request guard.
- * Normal startup supplies a translated response handler. Recovery omits it and uses the same
- * browser confirmation that handles a broken game dialog. Only a synchronous send failure
- * releases the callback; the timer is not a retry loop for slow or failed network responses.
+ * Normal startup can join a pending recovery request. If recovery already handled the reply,
+ * only replay the cache reset, never the prompt. Only a synchronous send failure releases
+ * the callback; the timer is not a retry loop for slow or failed network responses.
  */
-export function checkForUpdates(
-    window: UpdateWindow,
-    installedVersion: string,
-    onResponse?: (response: UpdaterResponse, version: string, updateAvailable: boolean) => void,
-): void {
-    // The first caller owns the service's fixed callback for the rest of the page.
-    if (window.TWCalc_updaterCallback) return;
+export function checkForUpdates(window: UpdateWindow, installedVersion: string, onResponse?: UpdateHandler): void {
+    // The first caller owns the request, but translations may become available while it is in flight.
+    if (window.TWCalc_updaterCallback) {
+        if (onResponse) window.TWCalc_updaterCallback.attach?.(onResponse);
+        return;
+    }
 
     // Compare releases, not the commit suffix added to local development builds.
     const version = installedVersion.split('+')[0];
-    window.TWCalc_updaterCallback = response => {
+    let received: UpdaterResponse | undefined;
+    const callback: UpdateCallback = response => {
+        // Never show the same update twice, even if the service invokes the callback again.
+        if (received) return;
+        received = response;
+
         // A player already on the beta should not be prompted to install the stable release.
         const updateAvailable = response.version !== version && response.beta_version !== version;
 
@@ -70,17 +81,25 @@ export function checkForUpdates(
                 onResponse(response, version, updateAvailable);
                 return;
             } catch (error) {
-                window.console.error('TW-Calc: update dialog failed, using browser confirmation', error);
+                window.console.error('TW-Calc: update dialog failed, showing the download link', error);
             }
         }
 
-        // Bundled English and the browser dialog remain usable if game UI or translations fail.
+        // The standalone link needs neither game UI nor a loaded language pack.
         if (updateAvailable) {
-            confirmUpdate(window, version, response.version);
+            showUpdateLink(window.document, version, response.version);
         }
     };
 
+    // A late initializer still needs the reset marker, even if the player dismissed the link.
+    callback.attach = handler => {
+        if (onResponse) return;
+        onResponse = handler;
+        if (received) handler(received, version, false);
+    };
+
     // Send only after registration: the service invokes the callback directly from the JSONP response.
+    window.TWCalc_updaterCallback = callback;
     try {
         window.$.get(
             WEBSITE + '/service/updater',
@@ -101,18 +120,40 @@ export function checkForUpdates(
     }
 }
 
-export function confirmUpdate(
-    window: Window,
+export function showUpdateLink(
+    document: Document,
     current: string,
     latest: string,
-    translate: (id: 77 | 79 | 111) => string = id => en_us[`lang_${id}`],
+    translate: (id: 77 | 79 | 80 | 111 | 240) => string = id => en_us[`lang_${id}`],
 ): void {
-    // Keep the browser prompt usable without the game's HTML dialog.
-    const message = `${translate(77)}\n\n${translate(79)}: ${current}\n${translate(111)}: ${latest}`;
-    if (window.confirm(message)) downloadUpdate(window);
+    // Keep recovery visible even if the game's window manager or menu never starts.
+    const notice = document.createElement('aside');
+    notice.setAttribute('role', 'status');
+    notice.style.cssText =
+        'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483647;' +
+        'padding:16px;background:#fff5dc;color:#352311;border:2px solid #704624;border-radius:6px;' +
+        'text-align:center;font:14px/1.5 sans-serif;white-space:pre-line';
+    notice.textContent = `${translate(77)}\n${translate(79)}: ${current} · ${translate(111)}: ${latest}\n`;
+
+    // A click on a real link opens a tab without relying on popup permission after confirm().
+    const link = document.createElement('a');
+    link.href = getUpdateUrl();
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = translate(240);
+    link.style.cssText =
+        'display:inline-block;padding:5px 12px;color:#fff;background:#704624;border-radius:4px;margin:8px 12px 0 0';
+
+    // Leave the link available for retries until the player explicitly dismisses it.
+    const later = document.createElement('button');
+    later.type = 'button';
+    later.textContent = translate(80);
+    later.onclick = () => notice.remove();
+    notice.append(link, later);
+    document.body.append(notice);
 }
 
-export function downloadUpdate(window: Window): void {
+export function getUpdateUrl(): string {
     // Avoid reinstalling a cached copy of the previous release.
-    window.open(`${UPDATE_URL}?t=${Date.now()}`);
+    return `${UPDATE_URL}?t=${Date.now()}`;
 }

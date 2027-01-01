@@ -1,5 +1,5 @@
 import { CatchErrors } from '../error-tracker/catch-errors';
-import { checkForUpdates, confirmUpdate, downloadUpdate } from './update-check';
+import { checkForUpdates, getUpdateUrl, showUpdateLink } from './update-check';
 import { Component } from '../component.types';
 import { Config } from '../config/config';
 import { ErrorTracker } from '../error-tracker/error-tracker';
@@ -24,11 +24,11 @@ export class Updater implements Component {
 
     @CatchErrors('Updater.init')
     init(): void {
-        // Use the translated dialog when normal startup wins the race with recovery.
-        checkForUpdates(this.window, this.config.version, (response, version, updateAvailable) => {
+        // Join a pending recovery check or start a new one with the loaded translations.
+        checkForUpdates(this.window, this.config.version, (response, version, showPrompt) => {
             // The server can invalidate translations independently of a script release.
             this.resetLanguagePack(response);
-            if (updateAvailable) this.showUpdaterWindow(response, version);
+            if (showPrompt) this.showUpdaterWindow(response, version);
         });
     }
 
@@ -53,13 +53,13 @@ export class Updater implements Component {
     }
 
     private showUpdaterWindow(updaterResponse: UpdaterResponse, currentVersion: string): void {
-        // Preserve the player's language when only the game dialog is missing.
-        const Dialog = this.window.west?.gui?.Dialog;
-        if (!Dialog) {
-            return confirmUpdate(this.window, currentVersion, updaterResponse.version, id =>
+        // Preserve the player's language when the game dialog or its popup is unavailable.
+        const showLink = () =>
+            showUpdateLink(this.window.document, currentVersion, updaterResponse.version, id =>
                 this.language.getTranslation(id),
             );
-        }
+        const Dialog = this.window.west?.gui?.Dialog;
+        if (!Dialog) return showLink();
 
         // Show release notes and let the player choose when to install.
         new Dialog(
@@ -71,7 +71,10 @@ export class Updater implements Component {
             }<br/></br><b>${this.language.getTranslation(112)}?</b></br>${updaterResponse.news}</div>`,
             Dialog.SYS_WARNING,
         )
-            .addButton(this.language.getTranslation(240), () => downloadUpdate(this.window))
+            .addButton(this.language.getTranslation(240), () => {
+                // A browser policy can still block the popup even from a game button.
+                if (!this.window.open(getUpdateUrl())) showLink();
+            })
             .addButton(this.language.getTranslation(80), () => undefined)
             .show();
     }

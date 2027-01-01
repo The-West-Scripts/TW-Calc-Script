@@ -72,7 +72,7 @@ export default {
     lang_70: "Opponent's dueling level",
     // Percentage input beside the motivation icon in Duel Calc.
     lang_71: 'Duel motivation',
-    // Update prompt shared by the in-game dialog and the browser's plain-text confirmation.
+    // Update prompt shared by the game dialog and the standalone download link.
     lang_77: 'A new version of TW-Calc is available. Download it now?',
     // Title of the in-game update dialog.
     lang_78: 'TW-Calc update',
