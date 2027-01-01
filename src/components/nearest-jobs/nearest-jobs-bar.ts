@@ -35,31 +35,44 @@ export class NearestJobsBar {
     }
 
     private getMainDiv(): JQuery {
+        // Align every tile at the top so text baselines can't make a single row scroll.
+        const tileSize = 54;
+        const tileStyle = { verticalAlign: 'top', marginTop: 5, marginBottom: 2 };
+
+        // Center the jobs independently when the duel bar makes the shared container wider.
         const scrollPane = new this.window.west.gui.Scrollpane();
         scrollPane.verticalBar.hide();
+        const bar = this.window.$('<div></div>').css({
+            boxSizing: 'content-box',
+            height: tileSize + tileStyle.marginTop + tileStyle.marginBottom,
+            margin: '4px auto',
+            textAlign: 'left',
+        });
 
-        const bar = $(`<div style="width: 510px; height: 61px; margin: 4px auto 4px auto; text-align: left;"></div>`);
-
+        // Keep the opaque frame outside the tiles with equal padding on both sides.
         if (this.settings.get(SettingNumber.NearestJobsBar) === NearestJobsBarPosition.down) {
             bar.css({
                 background: 'rgba(29, 28, 28, 0.8)',
                 border: '1px solid rgb(100, 100, 100)',
                 'border-radius': '2px',
                 'box-shadow': 'rgb(0, 0, 0) 0px 0px 1px 1px',
-                'padding-left': '5px',
+                padding: '0 5px',
             });
         }
 
-        const list = this.nearestJobs.getJobList();
-        list.forEach(jobId => {
+        // Saved jobs that no longer exist must not take up a slot.
+        this.nearestJobs.getJobList().forEach(jobId => {
             const job = this.window.JobList.getJobById(jobId);
             if (!job) {
                 return this.logger.warn(`There is a job saved in the job list which does not exist! (jobId: ${jobId})`);
             }
 
-            const jobDiv = this.window.$(
-                `<div class="job tw-calc-job" style="position: relative !important; display: inline-block !important; margin-top: 5px; margin-bottom: 2px;"></div>`,
-            );
+            // Anchor the search overlay and quick-start buttons to their job tile.
+            const jobDiv = this.window
+                .$(
+                    '<div class="job tw-calc-job" style="position: relative !important; display: inline-block !important;"></div>',
+                )
+                .css(tileStyle);
             const jobOverlay = this.window.$(`<div class="featured"></div>`);
             jobOverlay.attr('title', this.nearestJobs.getJobPopup(jobId));
             jobOverlay.on('click', () => {
@@ -77,20 +90,27 @@ export class NearestJobsBar {
             scrollPane.appendContent(jobDiv);
         });
 
-        // Reserve a full tile without .job, which stretches every image inside it to 54px.
+        // Reserve a full tile without .job, which would stretch the gear icon.
         const editJobs = getIconButton(this.window, 'gear', this.language.getTranslation(150), () =>
             this.nearestJobs.dialog.open(),
         );
         const slot = this.window.$('<div></div>').css({
+            ...tileStyle,
             display: 'inline-grid',
             placeItems: 'center',
-            verticalAlign: 'top',
-            width: 54,
-            height: 54,
-            marginTop: 5,
+            width: tileSize,
+            height: tileSize,
         });
         scrollPane.appendContent(slot.append(editJobs));
-        return bar.append(scrollPane.getMainDiv());
+
+        // Fit eight jobs plus Settings before the game's scroll pane takes 15px for its scrollbar.
+        const maxTilesPerRow = 9;
+        const content = scrollPane.getContentPane();
+        const tileCount = content.children().length;
+        const rowWidth = Math.min(tileCount, maxTilesPerRow) * tileSize;
+        const scrollbarWidth = tileCount > maxTilesPerRow ? 15 : 0;
+        content.width(rowWidth);
+        return bar.width(rowWidth + scrollbarWidth).append(scrollPane.getMainDiv());
     }
 
     private getJobStartBtn(job: Job, className: string, duration: number): JQuery {
