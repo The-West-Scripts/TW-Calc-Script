@@ -392,6 +392,7 @@ export interface WindowManager {
 }
 
 export interface Game {
+    loaded?: boolean;
     locale: string;
     version: number | 'beta';
     gameURL: string;
