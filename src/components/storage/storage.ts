@@ -5,10 +5,10 @@ const storagePrefix = 'TWCalc';
 
 @injectable()
 export class Storage {
-    constructor(@inject('localStorage') private localStorage: WindowLocalStorage['localStorage']) {}
+    constructor(@inject('localStorage') private readonly localStorage: WindowLocalStorage['localStorage']) {}
 
     getString(key: StorageKey, defaultValue?: string): string {
-        return this.getValue(key, defaultValue, toString);
+        return this.getValue(key, defaultValue, value => value);
     }
 
     getNumber(key: StorageKey, defaultValue?: number): number {
@@ -48,10 +48,13 @@ export class Storage {
     }
 
     private getValue<T>(key: StorageKey, defaultValue: T | undefined, parseValue: (value: string) => T): T {
+        // Empty strings are stored values, and malformed JSON must reach the caller's error handler.
         const value = this.getItem(key);
         if (value !== null) {
             return parseValue(value);
         }
+
+        // Only callers that explicitly supplied a default can tolerate a missing key.
         if (typeof defaultValue !== 'undefined') {
             return defaultValue;
         }
@@ -61,8 +64,4 @@ export class Storage {
 
 function getKey(key: string): string {
     return `${storagePrefix}_${key}`;
-}
-
-function toString(value: any): string {
-    return value.toString();
 }

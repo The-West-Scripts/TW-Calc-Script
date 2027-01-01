@@ -1,52 +1,42 @@
 import $ from 'jquery';
-import DependencyContainer from 'tsyringe/dist/typings/types/dependency-container';
 import { bootstrap } from './bootstrap';
 import { container } from 'tsyringe';
-import { Game, GameScript, NotiBar, TheWestWindow, WestUi } from './@types/the-west';
+import { Game, GameScript, TheWestWindow } from './@types/the-west';
+import { Initializer } from './initializer';
+import { Language } from './components/language/language';
 import { Mock } from 'ts-mocks';
+import { VERSION } from './constants';
 
 describe('bootstrap', () => {
-    let dependencyContainer: DependencyContainer;
-    let windowMock: Mock<TheWestWindow>;
+    // Child containers share singleton instances with the initializer specs.
+    afterEach(() => container.clearInstances());
 
-    beforeEach(() => {
-        dependencyContainer = container.createChildContainer();
-
-        windowMock = new Mock<TheWestWindow>({
-            Game: new Mock<Game>({ version: 2.136 }).Object,
-            $: $,
-            TheWestApi: {
-                register: () =>
-                    new Mock<GameScript>({
-                        setGui: () => undefined,
-                    }).Object,
-            },
-            WestUi: new Mock<WestUi>({
-                NotiBar: new Mock<NotiBar>({
-                    add: Mock.ANY_FUNC,
-                }).Object,
-            }).Object,
-            console: console,
-        });
-
-        dependencyContainer.register('localStorage', { useValue: localStorage });
-        dependencyContainer.register('window', {
-            useValue: windowMock.Object,
-        });
-
-        // TODO: remove these registrations by proper mocking of Initializer
-        dependencyContainer.register('onGoingEntry', { useValue: Mock.ANY_FUNC });
-        dependencyContainer.register('timeout', { useValue: 0 });
+    it('resolves the application and exposes its initializer and version on the public API', () => {
+        // assemble
+        const dependencyContainer = container.createChildContainer();
+        const game = new Mock<TheWestWindow>({
+            $,
+            console,
+            Game: new Mock<Game>({ version: 2.266 }).Object,
+            TheWestApi: { register: () => new Mock<GameScript>().Object },
+        }).Object;
+        dependencyContainer.register('window', { useValue: game });
+        dependencyContainer.register('localStorage', { useValue: { getItem: () => null } });
         dependencyContainer.register('tw2patch', { useValue: Mock.ANY_FUNC });
-    });
 
-    afterEach(() => {
-        container.clearInstances();
-    });
+        // clearInstances also removes the values registered by the component decorators.
+        dependencyContainer.register('onGoingEntry', { useValue: Mock.ANY_FUNC });
+        dependencyContainer.register('timeout', { useValue: 1000 });
 
-    it('should bootstrap components', () => {
+        // Resolve the real component graph but stop before fetching translations or starting timers.
+        const initLanguage = spyOn(Language.prototype, 'init');
+
+        // act
         const twCalcObject = bootstrap(dependencyContainer);
 
-        expect(twCalcObject.version).toBeTruthy();
+        // assert
+        expect(initLanguage).toHaveBeenCalledTimes(1);
+        expect(twCalcObject._initializer).toBe(dependencyContainer.resolve(Initializer));
+        expect(twCalcObject.version).toBe(VERSION);
     });
 });

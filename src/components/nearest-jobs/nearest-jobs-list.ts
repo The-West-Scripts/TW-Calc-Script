@@ -21,10 +21,11 @@ export class NearestJobsList {
             .setWidth(275);
         selectBox.divMain.find('.arrow').remove();
 
-        // add edit list item
+        // Reserve ID zero for editing, even when no jobs are saved.
         selectBox.addItem(0, this.language.getTranslation(150));
 
         const jobList = this.nearestJobs.getJobList();
+        // Skip stale IDs without hiding the player's other shortcuts.
         jobList.forEach(jobId => {
             const job = this.window.JobList.getJobById(jobId);
             if (!job) {

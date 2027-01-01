@@ -29,6 +29,7 @@ describe('WearableView', () => {
     });
 
     it('shows the missing set ID where the translation places it', () => {
+        // assemble
         const MessageError = jasmine.createSpy('MessageError').and.returnValue({ show: () => undefined });
         const view = new WearableView(
             new Mock<WearableViewConfig>({ show: () => null }).Object,
@@ -38,12 +39,15 @@ describe('WearableView', () => {
             new Mock<ErrorTracker>({ execute: fn => fn() }).Object,
         );
 
+        // act
         view.show(42);
 
+        // assert
         expect(MessageError).toHaveBeenCalledOnceWith('Fehlendes Set: 42');
     });
 
     it('removes a set only after the user confirms', () => {
+        // assemble
         const buttons: Record<string, (() => void) | undefined> = {};
         const dialog = {
             addButton: (text: string, callback?: () => void) => {
@@ -54,21 +58,27 @@ describe('WearableView', () => {
         };
         const Dialog = jasmine.createSpy('Dialog').and.returnValue(dialog);
         const remove = jasmine.createSpy('remove');
-        // skip the constructor, it only builds the DOM
+        // Isolate the confirmation dialog from the native wardrobe layout.
         const view = Object.assign(Object.create(WearableView.prototype), {
             window: { west: { gui: { Dialog } }, MessageSuccess: () => ({ show: () => undefined }) },
             config: { remove },
             language: new Mock<Language>({ getTranslation: () => '' }).Object,
             errorTracker: new Mock<ErrorTracker>({ execute: fn => fn() }).Object,
-            wearable: { config: { id: 7, name: '<i>duel</i>', items: [] }, itemsDOM: [] },
+            wearable: { id: 7, name: '<i>duel</i>' },
             show: () => undefined,
         });
 
+        // act
         view.remove();
+
+        // assert
         expect(remove).not.toHaveBeenCalled();
         expect(Dialog.calls.mostRecent().args[1]).toContain('&lt;i&gt;duel&lt;/i&gt;');
 
+        // act
         buttons['ok']?.();
+
+        // assert
         expect(remove).toHaveBeenCalledOnceWith(7);
     });
 });

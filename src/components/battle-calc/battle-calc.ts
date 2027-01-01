@@ -25,16 +25,13 @@ export class BattleCalc implements Component {
         this.load();
     }
 
-    /**
-     * Loads the battle calc core script from the server. A single failed or cancelled
-     * request used to leave the calc unavailable for the whole session, so failures are
-     * retried with a backoff. Safe to call again (e.g. when a view finds it unavailable):
-     * it is a no-op while already loaded or loading.
-     */
     load(): void {
+        // Both calculator tabs can request the same core during startup or a retry.
         if (this.isAvailable() || this.loading) {
             return;
         }
+
+        // Keep the load in progress across the delays between attempts.
         this.loading = true;
         this.attemptLoad(1);
     }
@@ -44,11 +41,12 @@ export class BattleCalc implements Component {
     }
 
     getInstance(): BattleCoreCalc {
+        // An open tab can outlive a failed script request.
         const window = this.window;
         if (!isAvailable(window)) {
             throw new Error(`Battle calc core is not loaded yet!`);
         }
-        return window['BattleCalc'];
+        return window.BattleCalc;
     }
 
     private attemptLoad(attempt: number): void {
@@ -58,15 +56,19 @@ export class BattleCalc implements Component {
             })
             .fail(() => {
                 this.logger.error(`failed to load battle calc core (attempt ${attempt}/${MAX_LOAD_ATTEMPTS})`);
-                if (attempt < MAX_LOAD_ATTEMPTS) {
-                    this.window.setTimeout(() => this.attemptLoad(attempt + 1), attempt * 2000);
-                } else {
+
+                // Once retries run out, reopening a tab can start a fresh load.
+                if (attempt >= MAX_LOAD_ATTEMPTS) {
                     this.loading = false;
+                    return;
                 }
+
+                // Space out retries after a failed or cancelled script request.
+                this.window.setTimeout(() => this.attemptLoad(attempt + 1), attempt * 2000);
             });
     }
 }
 
 function isAvailable(window: BattleCalcWindow): window is MarkRequired<BattleCalcWindow, 'BattleCalc'> {
-    return window.hasOwnProperty('BattleCalc') && typeof window['BattleCalc'] !== 'undefined';
+    return window.hasOwnProperty('BattleCalc') && window.BattleCalc !== undefined;
 }

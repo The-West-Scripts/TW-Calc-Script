@@ -23,7 +23,7 @@ export class SettingsView implements TW2WindowView<WestCalcWindowTab> {
         translation: 216,
     };
 
-    private settingsImporterWindow: LocalSettingsExporterWindow;
+    private readonly settingsImporterWindow: LocalSettingsExporterWindow;
 
     constructor(
         @inject('window') private readonly window: TheWestWindow,
@@ -45,54 +45,55 @@ export class SettingsView implements TW2WindowView<WestCalcWindowTab> {
     }
 
     getMainDiv(): JQuery {
+        // Both columns save through the same list so changing one control preserves the others.
         const { west, $ } = this.window;
         const elements: Array<SettingController> = [];
-        const settings = this.getOptions();
+        const save = () => this.settings.save(elements);
         const options = $('<div></div>').css({ display: 'grid', gap: 6 });
         const selectors = $('<div></div>').css({ display: 'grid', gap: 6, marginTop: 4 });
 
-        if (!settings) {
-            throw new Error('Setting component was not initialized!');
-        }
-
-        settings.forEach(appearance => {
+        // Register one native control for each preference in display order.
+        for (const appearance of this.getOptions()) {
+            // Boolean settings use the game's labeled checkbox row.
             if (isBooleanSetting(appearance)) {
                 const { translation, name } = appearance;
                 const checkbox = new west.gui.Checkbox('')
                     .setId(`TWCalc_${name}`)
                     .setSelected(this.settings.get(name))
-                    .setCallback(() => {
-                        this.settings.save(elements);
-                    });
+                    .setCallback(save);
 
                 elements.push({ name, controller: checkbox });
                 options.append(getCheckboxRow($, checkbox, translation).attr('id', `TWCalc_Settings_${name}`));
-            } else if (isComboboxSetting(appearance)) {
-                const { behaviour, translation, name } = appearance;
-                const combobox = new west.gui.Combobox<number | string>(`TWCalc_${name}`).setWidth(185);
-
-                behaviour.options.forEach(option => {
-                    combobox.addItem(option.value, option.translation);
-                });
-
-                const saved = this.settings.get(name);
-                const unknownPack =
-                    name === SettingString.LanguagePack && !behaviour.options.some(option => option.value === saved);
-                combobox.select(unknownPack ? automaticLanguage : saved);
-                combobox.addListener(() => {
-                    this.settings.save(elements);
-                });
-
-                elements.push({ name, controller: combobox });
-
-                selectors.append(
-                    $(`<div id="TWCalc_Settings_${name}"></div>`)
-                        .css({ display: 'flex', flexDirection: 'column', gap: 4 })
-                        .append($('<b></b>').text(translation), combobox.getMainDiv()),
-                );
+                continue;
             }
-        });
 
+            // Keep numeric bar positions and string locales in their original types.
+            if (!isComboboxSetting(appearance)) continue;
+            const { behaviour, translation, name } = appearance;
+            const combobox = new west.gui.Combobox<number | string>(`TWCalc_${name}`).setWidth(185);
+
+            // Pair each stored value with its translated label before restoring the selection.
+            for (const option of behaviour.options) {
+                combobox.addItem(option.value, option.translation);
+            }
+
+            // Display automatic selection for a retired language without saving during setup.
+            const saved = this.settings.get(name);
+            const unknownPack =
+                name === SettingString.LanguagePack && !behaviour.options.some(option => option.value === saved);
+            combobox.select(unknownPack ? automaticLanguage : saved);
+            combobox.addListener(save);
+            elements.push({ name, controller: combobox });
+
+            // Keep the row addressable from the settings shortcuts on the bars.
+            selectors.append(
+                $(`<div id="TWCalc_Settings_${name}"></div>`)
+                    .css({ display: 'flex', flexDirection: 'column', gap: 4 })
+                    .append($('<b></b>').text(translation), combobox.getMainDiv()),
+            );
+        }
+
+        // These actions open separate dialogs and do not contribute saved values.
         const actions = $('<div></div>')
             .css({ display: 'flex', flexWrap: 'wrap', gap: 6 })
             .append(
@@ -114,6 +115,7 @@ export class SettingsView implements TW2WindowView<WestCalcWindowTab> {
                     .getMainDiv(),
             );
 
+        // Let longer translations scroll with the controls rather than clipping the footer.
         const controls = $('<div></div>')
             .css({ display: 'grid', gridTemplateColumns: '1fr 218px', gap: 16, alignItems: 'start' })
             .append(options, selectors);

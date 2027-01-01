@@ -60,7 +60,7 @@ module.exports = {
     ],
 };
 
-// Injector for compatibility with the Greasemonkey on Firefox
+// Greasemonkey needs the script to run in the page's context to see the game globals.
 // https://stackoverflow.com/questions/13485122/accessing-variables-from-greasemonkey-to-page-vice-versa/13485650#13485650
 function injector() {
     return {
@@ -82,7 +82,8 @@ function banner() {
 
     function getBannerText() {
         let banner = fs.readFileSync(bannerPath, { flag: 'r', encoding: 'utf8' });
-        for (let key in bannerConfig) {
+        // Fill each userscript metadata placeholder from the current build.
+        for (const key in bannerConfig) {
             banner = banner.replace(new RegExp(`%%${key.toUpperCase()}%%`), bannerConfig[key]);
         }
         return banner;

@@ -24,12 +24,14 @@ export class CharacterView implements TW2WindowView<WestCalcWindowTab> {
     ) {}
 
     init(): void {
+        // The loading message has no result fields to update.
         const { Character, Premium, CharacterSkills } = this.window;
         const battleCalcDiv = this.window.$('#BattleCalcCharacterView');
         if (!battleCalcDiv.length) {
             return;
         }
 
+        // Use the player's actual skills and let the core supply equipment bonuses.
         const input: BattleCalcInput = {
             charClass: Character.charClass,
             premium: Premium.hasBonus('character'),
@@ -58,8 +60,8 @@ export class CharacterView implements TW2WindowView<WestCalcWindowTab> {
 
     getMainDiv(): JQuery {
         const { $, west, CharacterSkills } = this.window;
+        // Reopening the tab can recover from a failed background load.
         if (!this.battleCalc.isAvailable()) {
-            // kick off a (re)load in the background so reopening this window recovers it
             this.battleCalc.load();
             return $(`<div>${this.language.getTranslation(241)}</div>`);
         }
@@ -72,6 +74,7 @@ export class CharacterView implements TW2WindowView<WestCalcWindowTab> {
             overflowWrap: 'anywhere',
             gap: 6,
         });
+        // Use the game's icon and localized name for each skill that affects the result.
         for (const key of skills) {
             const skill = CharacterSkills.skills[key];
             strip.append(

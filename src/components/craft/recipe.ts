@@ -34,23 +34,26 @@ export class Recipe {
     ) {
         const { $, ItemManager, Crafting, tw2widget } = this.window;
 
+        // The game's requirement checks look up the recipe by ID, even on read-only tabs.
         this.item = ItemManager.get(recipeId);
-        this.window.Crafting.recipes[recipeId] = this.item;
+        Crafting.recipes[recipeId] = this.item;
 
+        // Reuse the item widgets when inventory changes only affect their counts.
         this.resources = this.getResources();
         this.craftingItem = new tw2widget.CraftingItem(ItemManager.get(this.item.craftitem));
         this.container = $('<div data-recipe-craft-item-id="' + this.item.craftitem + '"></div>');
         this.title = $('<div class="recipe_title"></div>').attr('data-name', this.item.name).css('margin-left', 0);
         this.collapse = $('<div class="recipe_collapse">+</div>');
-        this.collapse.on('click', () => this.setCollapsedToggle());
+        this.collapse.on('click', () => this.toggleExpanded());
         this.difficulty = $('<div class="recipe_difficult hasMousePopup"></div>');
         this.recipeName = $(
             '<div class="recipe_name" style="width: 230px; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;">' +
                 this.name.split(':').pop() +
                 '</div>',
         );
-        this.recipeName.on('click', () => this.setCollapsedToggle());
+        this.recipeName.on('click', () => this.toggleExpanded());
 
+        // Match the game's colors for the three skill thresholds in the heading.
         const titleInner = $('<div class="recipe_title_inner"></div>');
         titleInner.append(this.collapse);
         titleInner.append(this.difficulty);
@@ -77,6 +80,7 @@ export class Recipe {
                 ),
         );
 
+        // Leave room for the amount and action even when the ingredient list is hidden.
         this.craftAmount = $('<div class="recipe_craft_amount"></div>').css({
             display: 'inline-flex',
             alignItems: 'center',
@@ -95,10 +99,9 @@ export class Recipe {
             .toggleClass('wide', this.resources.items.length > 6)
             .css({ marginLeft: 0, width: '100%', display: 'none' });
 
-        // Get title and content together
         this.container.append(this.title).append(this.content);
 
-        // Subscribe to on bag change events and update recipes
+        // Inventory changes can enable crafting without reopening the tab.
         this.unsubscribe = this.craftService.onBagChange(() => this.initMainDiv());
     }
 
@@ -122,25 +125,8 @@ export class Recipe {
     }
 
     isCraftable(): boolean {
-        return this.isLearned() && this.getMaxCraftable() > 0 && this.isNotUnderCooldown();
-    }
-
-    isNotUnderCooldown(): boolean {
-        return this.craftService.getLastCraft(this.recipeId) === null;
-    }
-
-    getMaxCraftable(): number {
-        const { maxCount } = this.window.Crafting.checkRequirementsForRecipe(this.recipeId);
-        // If recipe has a cooldown, we can craft only one time
-        if (this.isWithCooldown()) {
-            return Math.min(1, maxCount);
-        }
-        return maxCount;
-    }
-
-    isDependent(): boolean {
-        const { dependent } = this.window.Crafting.checkRequirementsForRecipe(this.recipeId);
-        return dependent;
+        // Enough ingredients alone do not bypass a cooldown or teach the recipe.
+        return this.isLearned() && this.getMaxCraftable() > 0 && this.craftService.getLastCraft(this.recipeId) === null;
     }
 
     isWithCooldown(): boolean {
@@ -154,46 +140,33 @@ export class Recipe {
         return this.window.Crafting.getRecipeColor(this.item);
     }
 
-    getName(): string {
-        return this.item.name;
+    getMidLevel(): number {
+        // Recipes with a fixed skill color skip the normal midpoint transition.
+        if (this.item.skillcolor) return this.item.max_level;
+        return this.item.min_level + Math.round((this.item.max_level - this.item.min_level) / 2);
     }
 
-    isLearned(): boolean {
-        return this.isMyProfession() && this.craftService.isRecipeLearned(this.recipeId);
+    getMinLevel(): number {
+        return this.item.min_level;
     }
 
-    isLearnable(): boolean {
-        if (!this.isMyProfession() || this.isLearned()) {
-            return false;
-        }
-        const { Bag } = this.window;
-        if (!Bag.items_by_id.hasOwnProperty(this.recipeId)) {
-            return false;
-        }
-        const { ItemManager, Character } = this.window;
-        return ItemManager.get(this.recipeId).min_level <= (Character.professionSkill || 0);
+    getMaxLevel(): number {
+        return this.item.max_level;
     }
 
-    setCollapsed(collapsed: boolean): void {
-        if (collapsed) {
+    setExpanded(expanded: boolean): void {
+        // The heading shows the action that will reverse the current state.
+        if (expanded) {
             this.content.slideDown(250);
             this.collapse.text('-');
-        } else {
-            this.content.slideUp(250);
-            this.collapse.text('+');
+            return;
         }
-    }
-
-    setCollapsedToggle(): void {
-        this.setCollapsed(this.collapse.text() === '+');
+        this.content.slideUp(250);
+        this.collapse.text('+');
     }
 
     setVisible(visible: boolean): void {
-        if (visible) {
-            this.container.show();
-        } else {
-            this.container.hide();
-        }
+        this.container.toggle(visible);
     }
 
     getOffsetTop(): number {
@@ -209,7 +182,7 @@ export class Recipe {
             height: 'auto',
         });
 
-        // Add resource item widgets
+        // Give each ingredient the same source links as a quest requirement.
         this.resources.widgets.forEach(widget => {
             try {
                 addMinimapLink(widget, this.window);
@@ -219,19 +192,14 @@ export class Recipe {
             }
         });
 
-        // Add craft item
+        // Distinguish a missing output item from a missing ingredient in the error log.
         try {
             craftItem.append(this.craftingItem.getMainDiv());
         } catch (e) {
             throw wrapError(e, `Error while adding the crafting item #${this.craftingItem.obj.item_id}!`);
         }
 
-        // If not my profession, hide crafting button
-        if (!this.isMyProfession()) {
-            this.craft.empty();
-        }
-
-        // Add item popup to the recipe name
+        // Keep the full item details accessible even when the heading truncates the name.
         const itemPopup = new ItemPopup(this.item);
         this.recipeName.attr('title', itemPopup.getXHTML());
 
@@ -243,80 +211,92 @@ export class Recipe {
 
     initMainDiv(): void {
         this.logger.log('reloading main div of recipe...', this);
-        const { ItemUse, Bag, Crafting, $ } = this.window;
+        const { Bag, Crafting } = this.window;
         const maxCraftable = this.getMaxCraftable();
         const isCraftable = this.isCraftable();
 
-        // Update recipe color
+        // Learning a recipe or gaining skill can change its difficulty without reopening the tab.
         this.difficulty.removeClass('middle hard easy');
         const difficulty = this.getDifficulty();
         if (difficulty) {
             this.difficulty.addClass(difficulty).attr('title', Crafting.description);
         }
 
-        // Add plus/minus field
+        // Rebuild the amount and action together so they use the same inventory limits.
         const plusMinusField = this.getPlusMinusField(isCraftable, maxCraftable);
         this.plusMinusField = plusMinusField;
         this.craftAmount.empty().append(plusMinusField.getMainDiv().css('margin', 0));
 
+        this.updateCraftAction(isCraftable, plusMinusField);
+
+        // Each ingredient keeps its own required count; the output shows only the amount owned.
+        const { widgets, items } = this.resources;
+        zip(widgets, items, (widget, resource) =>
+            widget.setRequired(Bag.getItemCount(resource.item.item_id), resource.count),
+        );
+        this.craftingItem.setCount(Bag.getItemCount(this.craftingItem.obj.item_id));
+        this.recipeName.css('color', this.isLearned() ? 'white' : 'gray');
+    }
+
+    private toggleExpanded(): void {
+        this.setExpanded(this.collapse.text() === '+');
+    }
+
+    private getMaxCraftable(): number {
+        // A cooldown prevents a second craft even with enough ingredients for a batch.
+        const { maxCount } = this.window.Crafting.checkRequirementsForRecipe(this.recipeId);
+        return this.isWithCooldown() ? Math.min(1, maxCount) : maxCount;
+    }
+
+    private isLearned(): boolean {
+        return this.isMyProfession() && this.craftService.isRecipeLearned(this.recipeId);
+    }
+
+    private isLearnable(): boolean {
+        // Only unused recipes for the player's profession can be learned from the bag.
+        if (!this.isMyProfession() || this.isLearned()) return false;
+        if (!this.window.Bag.items_by_id.hasOwnProperty(this.recipeId)) return false;
+
+        // Untrained characters start with zero profession skill.
+        return this.item.min_level <= (this.window.Character.professionSkill || 0);
+    }
+
+    private updateCraftAction(isCraftable: boolean, plusMinusField: tw2gui.Plusminusfield): void {
+        // Replace the previous action even when the recipe is no longer actionable.
+        const { $, ItemUse } = this.window;
         this.craft.empty();
-        // Update crafting button
+
+        // Read the chosen amount at click time, not when the button is created.
         if (isCraftable) {
-            const isDependent = this.isDependent();
-            const cls = isDependent ? 'crafting_dependent' : 'crafting_independent';
+            const { dependent } = this.window.Crafting.checkRequirementsForRecipe(this.recipeId);
+            const cls = dependent ? 'crafting_dependent' : 'crafting_independent';
             const craftButton = $('<a class="' + cls + '">' + this.language.getTranslation(177) + '</a>');
             craftButton.on('click', () => this.onStartCraft(this, plusMinusField.getValue()));
             underline(craftButton);
-            if (isDependent && !this.window.Premium.hasBonus('automation')) {
+
+            // Flag dependent crafts for players without automation.
+            if (dependent && !this.window.Premium.hasBonus('automation')) {
                 this.craft.append(
                     $('<img src="/images/premium/automation.png">').attr('alt', this.language.getTranslation(254)),
                 );
             }
             this.craft.append(craftButton);
-            // Enable plus/minus
-        } else {
-            const lastCraft = this.craftService.getLastCraft(this.recipeId);
-            // If it has crafting cooldown, show remaining duration
-            if (lastCraft !== null) {
-                this.craft.append(
-                    '<span style="crafting_independent">' + lastCraft.formatDurationBuffWay() + '</span>',
-                );
-            } else if (this.isLearnable()) {
-                // Show learn button
-                const learnButton = $('<span>' + this.language.getTranslation(209) + '</span>');
-                // CraftService marks the recipe as learned when the item is used
-                learnButton.on('click', () => ItemUse.use(this.recipeId, [], 'recipe'));
-                underline(learnButton);
-                this.craft.append(learnButton);
-            }
-            // Otherwise is empty
+            return;
         }
 
-        // Update resources
-        const { widgets, items } = this.resources;
-        zip(widgets, items, (widget, resource) =>
-            widget.setRequired(Bag.getItemCount(resource.item.item_id), resource.count),
-        );
+        // A cooldown takes precedence over any other unavailable state.
+        const lastCraft = this.craftService.getLastCraft(this.recipeId);
+        if (lastCraft !== null) {
+            this.craft.append('<span style="crafting_independent">' + lastCraft.formatDurationBuffWay() + '</span>');
+            return;
+        }
 
-        // Update craft item
-        this.craftingItem.setCount(Bag.getItemCount(this.craftingItem.obj.item_id));
-
-        // Update recipe name color
-        this.recipeName.css('color', this.isLearned() ? 'white' : 'gray');
-    }
-
-    getMidLevel(): number {
-        return this.item.skillcolor
-            ? this.item.max_level
-            : this.item.min_level + Math.round((this.item.max_level - this.item.min_level) / 2);
-    }
-
-    getMinLevel(): number {
-        return this.item.min_level;
-    }
-
-    getMaxLevel(): number {
-        return this.item.max_level;
+        // CraftService waits for the game's item_used event before marking the recipe as learned.
+        if (!this.isLearnable()) return;
+        const learnButton = $('<span>' + this.language.getTranslation(209) + '</span>');
+        learnButton.on('click', () => ItemUse.use(this.recipeId, [], 'recipe'));
+        underline(learnButton);
+        this.craft.append(learnButton);
     }
 
     private getResources(): { items: Array<Resource>; widgets: Array<tw2widget.CraftingItem> } {
@@ -332,11 +312,12 @@ export class Recipe {
 
     private getPlusMinusField(isCraftable: boolean, maxCraftable: number): tw2gui.Plusminusfield {
         const { west } = this.window;
-        // keep the amount set by the user, the field is recreated on every inventory change
+        // Preserve the player's amount across bag updates, clamped to the new ingredient limit.
         const amount = this.plusMinusField?.enabled ? this.plusMinusField.getValue() : 1;
         const value = isCraftable ? Math.min(Math.max(amount, 1), maxCraftable) : maxCraftable;
         const minValue = isCraftable ? 1 : maxCraftable;
 
+        // Mouse clicks and wheel changes must respect the same minimum and maximum.
         const plusMinusField = new west.gui.Plusminusfield(
             'TWCalc_Craft_' + this.recipeId,
             value,
@@ -368,6 +349,7 @@ function callbackPlusminusButton(
 }
 
 function callbackWheel(window: TheWestWindow, delta: number, button: tw2gui.Plusminusfield): boolean {
+    // Disabled fields and out-of-range steps must not change the displayed amount.
     if (!button.enabled) {
         return false;
     }
@@ -375,6 +357,8 @@ function callbackWheel(window: TheWestWindow, delta: number, button: tw2gui.Plus
     if (nextValue > button.getMax() || nextValue < button.getMin()) {
         return false;
     }
+
+    // The native control stores the value separately from its visible label.
     button.setValue(nextValue);
     window.$('span.displayValue', button.getMainDiv()).text(button.getValue());
     return true;

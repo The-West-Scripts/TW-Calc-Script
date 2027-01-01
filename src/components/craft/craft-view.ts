@@ -16,7 +16,7 @@ import { recipes } from './recipes';
 import { twCalcIcon } from '../gui/tw-calc.icon';
 
 interface CraftViewFilter {
-    craftableOnly: boolean; // true = show only craftable, false = show all
+    craftableOnly: boolean;
     difficulty: CraftingRecipeDifficulty | null;
     search: string;
 }
@@ -46,34 +46,31 @@ export class CraftView {
         this.logger.log('initializing craft view...');
         this.progressBar = new west.gui.Progressbar().setValue(Character.professionSkill || 0);
 
-        // Search input
+        // Filter the existing rows as the player types rather than rebuilding the widgets.
         this.search = new west.gui.Textfield().setPlaceholder(this.language.getTranslation(220));
         this.search.addKeyUpListener(() => {
-            this.filters.search = this.search.getValue();
+            this.filters.search = this.search.getValue().toLowerCase();
             this.apply();
         });
 
-        // Scrollpane
         this.scrollpane = new west.gui.Scrollpane();
 
-        // Create recipes
+        // Keep each recipe's controls alive across filter changes.
         this.recipes = recipes[this.profession].map(recipe =>
             Recipe.of(recipe, this.craftService, this.window, this.language, this.logger, (recipe, amount) =>
                 this.startCraft(recipe, amount),
             ),
         );
-        this.recipes.sort(function (a, b) {
-            let cmp = a.getMinLevel() - b.getMinLevel();
-            if (cmp != 0) {
-                return cmp;
-            }
-            cmp = a.getMidLevel() - b.getMidLevel();
-            if (cmp != 0) {
-                return cmp;
-            }
-            return a.getMaxLevel() - b.getMaxLevel();
-        });
 
+        // Break ties at the next difficulty threshold when recipes unlock at the same level.
+        this.recipes.sort(
+            (a, b) =>
+                a.getMinLevel() - b.getMinLevel() ||
+                a.getMidLevel() - b.getMidLevel() ||
+                a.getMaxLevel() - b.getMaxLevel(),
+        );
+
+        // The empty state replaces the expand-all control when no recipes match.
         this.noResults = $(
             `<div style="margin: 8px; text-align: center; font-weight: bold;"><p>${this.language.getTranslation(
                 242,
@@ -98,6 +95,7 @@ export class CraftView {
     @CatchErrors('CraftView.destroy')
     destroy(): void {
         this.logger.log('destroying craft view...');
+        // Each recipe owns a separate subscription to inventory changes.
         this.recipes.forEach(recipe => recipe.destroy());
     }
 
@@ -108,6 +106,7 @@ export class CraftView {
         const difficultyTitle = Crafting.description.split('<br />');
         const filters = $('<div></div>').css({ display: 'flex', alignItems: 'center', gap: 4 });
 
+        // Craftability can be combined with any one difficulty.
         const craftableCheckbox = new west.gui.Checkbox('')
             .setValue(true)
             .setTooltip(this.language.getTranslation(176))
@@ -121,12 +120,12 @@ export class CraftView {
         filters.append(craftableCheckbox.getMainDiv().css('margin-right', 8));
 
         const difficultyFilters: Array<CraftingRecipeDifficulty | null> = [null, 'hard', 'middle', 'easy'];
+        // The first radio button clears the filter; the remaining labels follow the game's order.
         difficultyFilters.forEach((value, index) => {
             const checkbox = new west.gui.Checkbox<CraftingRecipeDifficulty | null>('', 'TWCalc_CraftFilter')
                 .setValue(value)
                 .setSelected(value === null)
                 .setRadiobutton()
-                // add a tooltip for easy/middle/hard
                 .setTooltip(index ? difficultyTitle[index - 1] : this.language.getTranslation(243));
 
             checkbox.setCallback(() => {
@@ -143,47 +142,42 @@ export class CraftView {
     show(recipeId: number): void {
         this.logger.log(`showing recipe id = ${recipeId}`);
         const recipe = this.getRecipe(recipeId);
-        // Scroll down to recipe
+        // Convert the recipe's content offset to the game's scrollbar coordinates.
         const posY =
             ((this.scrollpane.clipPane[0].clientHeight - 30) / this.scrollpane.contentPane[0].clientHeight) *
             recipe.getOffsetTop();
         this.scrollpane.scrollTo(0, posY, true);
-        // Collapse recipe products
-        recipe.setCollapsed(true);
+        recipe.setExpanded(true);
     }
 
     apply(): void {
         this.logger.log('apply craft filter...', this.filters);
-        const filters = this.filters;
+        const { difficulty, craftableOnly, search } = this.filters;
         let visibleCount = 0;
-        // Apply all filters and hide/show recipes
+
+        // A recipe must pass every active filter to count toward the result.
         this.recipes.forEach(recipe => {
             const visible =
-                // Matches difficulty if enabled
-                (filters.difficulty === null || filters.difficulty === recipe.getDifficulty()) &&
-                // Is craftable if only craftable is enabled
-                (!filters.craftableOnly || recipe.isCraftable()) &&
-                // Includes a search of search is defined
-                (!filters.search.length || recipe.getName().toLowerCase().includes(filters.search.toLowerCase()));
+                (difficulty === null || difficulty === recipe.getDifficulty()) &&
+                (!craftableOnly || recipe.isCraftable()) &&
+                (!search || recipe.name.toLowerCase().includes(search));
             if (visible) {
                 visibleCount++;
             }
             recipe.setVisible(visible);
         });
-        if (!visibleCount) {
-            this.collapseAll.hide();
-            this.noResults.show();
-        } else {
-            this.collapseAll.show();
-            this.noResults.hide();
-        }
+
+        // Filtering can leave the old scroll position below the last matching row.
+        this.collapseAll.toggle(visibleCount > 0);
+        this.noResults.toggle(visibleCount === 0);
         this.scrollpane.scrollToTop();
     }
 
     getMainDiv(): JQuery {
         const { $ } = this.window;
         const toolbar = $('<div></div>').css({ display: 'flex', alignItems: 'center', gap: 12 });
-        const ownProfession = this.isMyProfession();
+        // Other professions are read-only, so their search field can use the whole toolbar.
+        const ownProfession = this.craftService.isProfession(this.profession);
         toolbar.append(this.search.setWidth(ownProfession ? 170 : 529).getMainDiv());
         if (ownProfession) {
             this.progressBar.setMaxValue(this.craftService.maxProfessionSkill);
@@ -210,13 +204,14 @@ export class CraftView {
         this.logger.log(`start craft recipe id ${recipe.recipeId} (amount = ${amount})`);
         const { Ajax, Character, MessageError, EventHandler, MessageSuccess } = this.window;
 
+        // Apply the game's skill and inventory changes before refreshing the recipe controls.
         const callback = (resp: CraftingWindowStartCraftXHRResponse) => {
             Character.setProfessionSkill(resp.msg.profession_skill);
             Character.updateDailyTask('crafts', resp.msg.count);
             EventHandler.signal('inventory_changed');
 
             this.progressBar.setValue(Character.professionSkill || 0);
-            // Reload recipes, their difficulty or product counts might have changed
+            // Other recipes may now have a different difficulty or fewer ingredients.
             this.recipes.forEach(recipe => recipe.initMainDiv());
 
             MessageSuccess(resp.msg.msg).show();
@@ -234,6 +229,7 @@ export class CraftView {
                     MessageError(resp.msg).show();
                     return;
                 }
+                // The craft response omits the new cooldown, so fetch it before redrawing.
                 if (recipe.isWithCooldown()) {
                     this.craftService.update(() => callback(resp));
                     return;
@@ -244,9 +240,10 @@ export class CraftView {
     }
 
     private getRecipes(): JQuery {
-        // Get recipes divs
         const { $ } = this.window;
         const recipesDiv = $('<div></div>');
+
+        // Isolate rendering failures so one missing item cannot hide the entire profession.
         this.recipes.forEach(recipe => {
             this.errorTracker.execute(
                 () => recipesDiv.append(recipe.getMainDiv()),
@@ -276,17 +273,14 @@ export class CraftView {
             $('<div class="recipe_name"></div>').text(this.language.getTranslation(178)),
         );
 
-        // Collapse all recipes
-        $(recipeTitle).on('click', () => {
-            const collapse = collapseAll.text() === '+';
-            this.recipes.forEach(recipe => recipe.setCollapsed(collapse));
-            collapseAll.text(collapse ? '-' : '+');
+        // The symbol describes the next action, not the current state.
+        recipeTitle.on('click', () => {
+            const expand = collapseAll.text() === '+';
+            // Include filtered rows so clearing the filter preserves the choice.
+            this.recipes.forEach(recipe => recipe.setExpanded(expand));
+            collapseAll.text(expand ? '-' : '+');
         });
 
         return recipeTitle.append(recipeTitleInner);
-    }
-
-    private isMyProfession(): boolean {
-        return this.craftService.isProfession(this.profession);
     }
 }

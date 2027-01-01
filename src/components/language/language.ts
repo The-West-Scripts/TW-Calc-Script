@@ -17,6 +17,7 @@ interface CachedLanguagePack {
 }
 
 export function formatTranslation(template: string, values: Record<string, string | number>): string {
+    // Leave unknown placeholders visible rather than substituting inherited object properties.
     return template.replace(/\{(\w+)\}/g, (placeholder, name: string) =>
         Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : placeholder,
     );
@@ -24,6 +25,7 @@ export function formatTranslation(template: string, values: Record<string, strin
 
 // Older hosted and cached packs split these messages into fragments. Prefer complete translations.
 function withLegacyTemplates(pack: LanguagePack): LanguagePack {
+    // Reconstruct each duel result only if all of its translated fragments are available.
     const result = { ...pack };
     const { lang_86: victory, lang_87: xpAnd, lang_110: duelXpUnit, lang_199: defeat } = pack;
     if (!pack.lang_265 && victory && xpAnd && duelXpUnit) {
@@ -33,6 +35,7 @@ function withLegacyTemplates(pack: LanguagePack): LanguagePack {
         result.lang_266 = `${defeat} {duelXp} ${duelXpUnit}`;
     }
 
+    // Older recovery messages share the same time units but use different prefixes.
     const { lang_100: energy, lang_101: hours, lang_102: minutes, lang_104: health } = pack;
     if (hours && minutes) {
         const duration = `{hours} ${hours} {minutes} ${minutes}`;
@@ -56,15 +59,18 @@ export class Language {
     ) {}
 
     init(preferredLocale: string, cb: () => void): void {
+        // Resolve automatic selection before comparing the locale with the saved pack.
         this.logger.log('initializing language service...');
         this.cb = cb;
         this.locale = this.getAvailableLocale(preferredLocale);
 
+        // The updater can expire a pack by removing just its timestamp.
         if (!this.storage.has(StorageKey.languagePackLastUpdate) || !this.storage.has(StorageKey.languagePack)) {
             this.fetch();
             return;
         }
 
+        // Refresh translations after five days even without an explicit cache reset.
         const updateDate = new Date(this.storage.getString(StorageKey.languagePackLastUpdate));
         const today = new Date();
         const diffDays = Math.ceil(Math.abs(today.getTime() - updateDate.getTime()) / (1000 * 3600 * 24));
@@ -89,38 +95,30 @@ export class Language {
         this.fetch();
     }
 
-    /**
-     * Returns a translation. If the language pack is not loaded yet
-     * return en_us translation.
-     * @param id
-     */
     getTranslation(id: number): string {
-        const languagePack = this.languagePack;
-        if (languagePack && languagePack[`lang_${id}`]) {
-            return languagePack[`lang_${id}`];
-        }
+        // A hosted pack can be missing individual entries even after it has loaded.
+        const key = `lang_${id}`;
+        const translation = this.languagePack?.[key];
+        if (translation) return translation;
+
+        // Translation debugging exposes gaps that bundled English would otherwise fill.
         if (this.config.showUntranslated) {
             return 'untranslated';
         }
-        return (en_us as LanguagePack)[`lang_${id}`] || 'undefined';
+        return (en_us as LanguagePack)[key] || 'undefined';
     }
 
     getTranslator(): string {
-        const languagePack = this.languagePack;
-        if (languagePack && languagePack.translator) {
-            return languagePack.translator;
-        }
-        return this.config.author;
+        return this.languagePack?.translator || this.config.author;
     }
 
-    /**
-     * Loads language pack from the server and saves it to storage.
-     * @param languagePack
-     */
     loadPack(languagePack: LanguagePack): void {
+        // A late JSONP reply must not replace the pack already used to initialize the UI.
         if (this.languagePack) {
             return this.logger.warn('not overwriting language pack since it is already loaded');
         }
+
+        // Save the locale alongside the pack so a language change invalidates it immediately.
         this.logger.log('loading and storing language pack...', languagePack);
         this.storage.setObject<CachedLanguagePack>(StorageKey.languagePack, {
             locale: this.locale,
@@ -134,12 +132,11 @@ export class Language {
     }
 
     private use(languagePack: LanguagePack): void {
-        if (this.languagePack) {
-            // language pack is already set
-            // and the callback was called
-            return;
-        }
+        // The hosted response and fallback timer race to start the application exactly once.
+        if (this.languagePack) return;
         this.languagePack = withLegacyTemplates(languagePack);
+
+        // Even a cache hit must let bootstrap publish the public API before components start.
         const callback = this.cb;
         if (!callback) {
             throw new Error('callback is not defined, was init method called?');
@@ -148,6 +145,7 @@ export class Language {
     }
 
     private fetch(): void {
+        // The service calls TW_Calc.loadPack directly rather than jQuery's JSONP callback.
         this.logger.log('fetching language pack from the server...');
         this.window.$.ajax({
             url:
@@ -162,15 +160,18 @@ export class Language {
             timeout: fetchTimeout,
         });
 
-        // if after 4000ms, the language pack is still not loaded, use en_US
+        // Do not let an unavailable translation server block normal startup.
         setTimeout(() => this.use(en_us), fetchTimeout);
     }
 
     private getAvailableLocale(preferredLocale: string): string {
+        // Unknown saved locales follow the automatic path, but merit a warning.
         if (this.config.languages.has(preferredLocale)) return preferredLocale;
         if (preferredLocale !== automaticLanguage) {
             this.logger.warn('Unsupported language pack, using game language', preferredLocale);
         }
+
+        // Some game worlds have no hosted translation.
         const { locale } = this.window.Game;
         return this.config.languages.has(locale) ? locale : defaultLocale;
     }

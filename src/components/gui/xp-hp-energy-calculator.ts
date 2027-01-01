@@ -35,6 +35,7 @@ export class XpHpEnergyCalculator implements Component {
         },
     })
     private inject(): void {
+        // Skip the XP popup until the game supplies a usable next-level target.
         const characterExperience = this.window.Character.getExperience4Level();
         const characterMaxExperience = this.window.Character.getMaxExperience4Level();
         const nextLevelExperience = characterExperience - Number(characterMaxExperience);
@@ -44,18 +45,11 @@ export class XpHpEnergyCalculator implements Component {
             this.logger.log('updating xp indicator...');
             uiExperienceBar.data('experience', characterExperience);
             uiExperienceBar.addMousePopup(
-                this.language.getTranslation(103) +
-                    ':' +
-                    ' ' +
-                    characterExperience +
-                    ' / ' +
-                    characterMaxExperience +
-                    ' (' +
-                    nextLevelExperience +
-                    ')',
+                `${this.language.getTranslation(103)}: ${characterExperience} / ${characterMaxExperience} (${nextLevelExperience})`,
             );
         }
 
+        // Equipment changes can affect maximum health without changing current health.
         const characterHealth = this.window.Character.health;
         const characterMaxHealth = this.window.Character.maxHealth;
         const uiHealthBar = this.window.$('#ui_character_container > .health_bar');
@@ -75,6 +69,7 @@ export class XpHpEnergyCalculator implements Component {
             );
         }
 
+        // Track energy separately so a health change does not rebuild both popups.
         const characterEnergy = this.window.Character.energy;
         const characterMaxEnergy = this.window.Character.maxEnergy;
         const uiEnergyBar = this.window.$('#ui_character_container > .energy_bar');
@@ -95,11 +90,11 @@ export class XpHpEnergyCalculator implements Component {
         }
     }
 
-    init(): any {
-        if (this.settings.get(SettingBoolean.XpHpEnergyCalc)) {
-            this.logger.log('initializing xp, hp and energy ui indicator...');
-            this.interval = this.window.setInterval(this.inject.bind(this), this.timeout);
-        }
+    init(): void {
+        // Leave the native bars untouched when the player has disabled the extra indicators.
+        if (!this.settings.get(SettingBoolean.XpHpEnergyCalc)) return;
+        this.logger.log('initializing xp, hp and energy ui indicator...');
+        this.interval = this.window.setInterval(this.inject.bind(this), this.timeout);
     }
 }
 
@@ -113,6 +108,8 @@ function updateRecoveryBar(
 ): void {
     let text = `${current} / ${max}`;
     let recovery = '';
+
+    // Full bars need neither a deficit nor an estimated recovery time.
     if (current < max) {
         text += ` (${current - max})`;
         const duration = (max - current) / (regen * max);
@@ -120,5 +117,7 @@ function updateRecoveryBar(
         const minutes = Math.floor((duration - hours) * 60);
         recovery = `<br />${escapeHtml(formatTranslation(template, { hours, minutes }))}`;
     }
+
+    // The game treats popup contents as HTML but the bar itself is plain text.
     bar.text(text).addMousePopup(`${escapeHtml(label)}: ${text}${recovery}`);
 }

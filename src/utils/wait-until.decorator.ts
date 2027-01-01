@@ -10,14 +10,6 @@ export type WaitUntilDecorator<TargetObject> = (
     descriptor: PropertyDescriptor,
 ) => void;
 
-/**
- * WaitUntil waits until the condition is met.
- * @param condition
- * @param interval
- * @param timeout
- * @param w
- * @constructor
- */
 export function WaitUntil<TargetObject extends Loggable = Loggable>(
     condition: (this: TargetObject) => boolean,
     interval = 100,
@@ -27,25 +19,28 @@ export function WaitUntil<TargetObject extends Loggable = Loggable>(
     return function (_: TargetObject, __: string | symbol, descriptor: PropertyDescriptor) {
         const originalMethod = descriptor.value;
 
-        descriptor.value = function (this: TargetObject) {
+        // Each invocation gets its own deadline and keeps its original arguments.
+        descriptor.value = function (this: TargetObject, ...args: unknown[]) {
             const start = Date.now();
+            const ready = condition.bind(this);
             const handle = w.setInterval(() => {
-                if (!satisfies(condition.bind(this))) {
-                    if (timeout && timeout > 0 && Date.now() - start > timeout) {
-                        this.logger.warn('wait until timeout exceeded');
-                        // timeout exceeded
-                        w.clearInterval(handle);
-                    }
-                    return;
+                // Stop polling before invoking the method so a failure cannot trigger another attempt.
+                if (satisfies(ready)) {
+                    w.clearInterval(handle);
+                    return originalMethod.apply(this, args);
                 }
+
+                // A disabled deadline leaves the poll active until the game is ready.
+                if (!timeout || timeout <= 0 || Date.now() - start <= timeout) return;
+                this.logger.warn('wait until timeout exceeded');
                 w.clearInterval(handle);
-                return originalMethod.bind(this, ...Array.from(arguments))();
             }, interval);
         };
     };
 }
 
 function satisfies(condition: () => boolean): boolean {
+    // Reading a game object before its namespace exists can throw during startup.
     try {
         return condition();
     } catch (_) {

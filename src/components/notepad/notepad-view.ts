@@ -34,6 +34,7 @@ export class NotepadView implements TW2WindowView<WestCalcWindowTab>, Component 
 
     @CatchErrors('NotepadView.clearNotes')
     private clearNotes(notepad: tw2gui.Textarea): void {
+        // Keep both the editor and its autosaved copy until the player confirms.
         new this.window.west.gui.Dialog(
             `${this.language.getTranslation(210)}: ${this.language.getTranslation(35)}`,
             this.language.getTranslation(123),
@@ -56,18 +57,22 @@ export class NotepadView implements TW2WindowView<WestCalcWindowTab>, Component 
     @CatchErrors('NotepadView.setAlarmClock')
     private setAlarmClock(dateInput: tw2gui.Textfield, timeInput: tw2gui.Textfield): void {
         const { west, MessageSuccess, MessageError } = this.window;
-        const caption = new west.gui.Textarea().setWidth(480).setHeight(120);
         const date = dateInput.getValue();
         const time = timeInput.getValue();
 
+        // Validate the schedule before asking for a caption.
         if (!date.length) {
             return MessageError(this.language.getTranslation(230)).show();
-        } else if (!time.length) {
+        }
+        if (!time.length) {
             return MessageError(this.language.getTranslation(231)).show();
-        } else if (this.alarmClock.getDate(date, time) <= Date.now() - 60 * 1000) {
+        }
+        if (this.alarmClock.isExpired(date, time)) {
             return MessageError(this.language.getTranslation(232)).show();
         }
 
+        // Canceling the caption dialog leaves the previous alarm intact.
+        const caption = new west.gui.Textarea().setWidth(480).setHeight(120);
         new west.gui.Dialog(this.language.getTranslation(93), caption.getMainDiv())
             .addButton('ok', () => {
                 const alarm: AlarmClockAlarm = {
@@ -90,7 +95,8 @@ export class NotepadView implements TW2WindowView<WestCalcWindowTab>, Component 
         const editor = textarea.getMainDiv().css({ display: 'flex', flex: 1, minHeight: 0 });
         editor.find('.tw2gui_textarea_wrapper').css('flex', 1);
         editor.find('textarea').css({ width: '100%', height: '100%' });
-        // save while typing, the textarea is thrown away on a tab switch
+
+        // A tab switch discards the textarea, so persist changes as the player types.
         editor.on(
             'input',
             this.errorTracker.catchErrors(() => this.storage.setString(StorageKey.notepad, textarea.getContent())),
@@ -111,11 +117,12 @@ export class NotepadView implements TW2WindowView<WestCalcWindowTab>, Component 
                 .getMainDiv(),
         );
 
+        // Restore the scheduled date and time when the player revisits the notepad.
         const datetime = this.storage.getObject<AlarmClockAlarm>(StorageKey.alarmClock, {
             date: '',
             time: '',
             caption: '',
-        }); // yyyy-mm-dd hh:mm:ss
+        });
         const alarmClockDateInput = new west.gui.Textfield()
             .setValue(datetime.date)
             .setLabel(
@@ -141,8 +148,7 @@ export class NotepadView implements TW2WindowView<WestCalcWindowTab>, Component 
 }
 
 function changeInput(element: JQuery, inputType: 'time' | 'date'): JQuery {
-    // find an input and change its type
+    // Keep the game's field wrapper while enabling the browser's native picker.
     element.find('input').attr('type', inputType);
-    // return original element
     return element;
 }

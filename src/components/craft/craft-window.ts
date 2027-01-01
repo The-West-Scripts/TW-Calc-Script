@@ -24,17 +24,16 @@ export class CraftWindow extends TW2Window<CraftWindowTab, CraftWindowTabInitOpt
             fitContent: true,
         });
 
-        for (let i = 1; i <= 4; i++) {
-            this.addView(
-                this.craftViewFactory.getWindowView(i, { type: 'translation', translation: craftTranslations[i] }),
-            );
+        // Each profession needs a tab so quest links can open recipes outside the player's profession.
+        for (const [profession, translation] of Object.entries(craftTranslations)) {
+            this.addView(this.craftViewFactory.getWindowView(Number(profession), { type: 'translation', translation }));
         }
     }
 
     @CatchErrors('CraftWindow.open')
     open(options?: Partial<TW2WindowOpenOptions<CraftWindowTab, CraftWindowTabInitOptions>>): void {
         super.open(options);
-        // Update last crafted recipes, since we do it only on script init
+        // Cooldowns can expire while the window is closed.
         this.craftService.update();
     }
 }

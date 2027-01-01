@@ -4,19 +4,15 @@ import { formatTranslation, Language } from '../language/language';
 import { getIconButton } from '../tw2-window/icon-button';
 import { TheWestWindow } from '../../@types/the-west';
 import { TW2WindowFactoryView } from '../tw2-window/tw2-window.types';
-import { Wearable, WearableConfig, WearableViewConfig } from './wearable-view.types';
+import { Wearable, WearableViewConfig } from './wearable-view.types';
+import { zip } from '../../utils/zip';
 import ClickEvent = JQuery.ClickEvent;
 import { CatchErrors } from '../error-tracker/catch-errors';
 import { Logger } from '../logger/logger';
 
-interface WearableDOM {
-    config: WearableConfig;
-    itemsDOM: Array<JQuery>;
-}
-
 export class WearableView implements TW2WindowFactoryView {
     private readonly container: JQuery;
-    private wearable: WearableDOM | undefined;
+    private wearable?: Wearable;
 
     constructor(
         private readonly config: WearableViewConfig,
@@ -71,11 +67,12 @@ export class WearableView implements TW2WindowFactoryView {
 
     @CatchErrors('WearableView.remove()')
     private remove() {
+        // Capture the selected set before a confirmation dialog can outlive the selection.
         if (typeof this.wearable === 'undefined') {
             throw new Error('No wearable is selected!');
         }
         const { west, MessageSuccess } = this.window;
-        const { id, name } = this.wearable.config;
+        const { id, name } = this.wearable;
         new west.gui.Dialog(
             this.language.getTranslation(171),
             `<div><b>${escapeHtml(getViewName(this.language, name))}</b></div>`,
@@ -97,6 +94,7 @@ export class WearableView implements TW2WindowFactoryView {
         const selectBox = new this.window.west.gui.Selectbox()
             .setHeader(this.language.getTranslation(170))
             .setWidth(300);
+        // Each name is player-provided and the game's picker renders it as HTML.
         this.config.list().forEach(item => {
             selectBox.addItem(item.id, escapeHtml(getViewName(this.language, item.name)));
         });
@@ -109,49 +107,40 @@ export class WearableView implements TW2WindowFactoryView {
         const { Bag, Wear, $, MessageError } = this.window;
         this.logger.log(`wearing item id = ${itemId}`, itemDOM);
 
-        if (Bag.loaded) {
-            const inventoryItem = Bag.getItemByItemId(itemId);
-            if (typeof inventoryItem !== 'undefined') {
-                Wear.carry(inventoryItem);
-                $(itemDOM).css('opacity', '0.5');
-            }
-        } else {
+        // A loading bag is different from a saved item that is no longer owned.
+        if (!Bag.loaded) {
             MessageError(this.language.getTranslation(143)).show();
             this.logger.warn('bag is not loaded, cannot wear an item...');
+            return;
         }
+
+        // Only dim the item when it can be passed to the game's equipment handler.
+        const inventoryItem = Bag.getItemByItemId(itemId);
+        if (!inventoryItem) return;
+        Wear.carry(inventoryItem);
+        $(itemDOM).css('opacity', '0.5');
     }
 
     getMainDiv(): JQuery {
         return this.container;
     }
 
-    /**
-     * @private
-     * @param id of the wearable to be shown
-     */
     show(id: number): void;
-    /**
-     *
-     * @param fromListFallback if true opens the first item in list if there is no wearable selected
-     * @private
-     */
-    show(fromListFallback: boolean): void;
+    show(selectFirst: boolean): void;
     show(param: number | boolean): void {
         this.errorTracker.execute(() => {
-            // get wearable id
-            let wearableId: number | undefined;
-            if (typeof param === 'number') {
-                wearableId = param;
-            }
-            if (typeof wearableId === 'undefined') {
+            // Zero is a valid migrated ID. Only a boolean requests the first set or the empty state.
+            let wearableId = param;
+            if (typeof wearableId === 'boolean') {
                 const list = this.config.list();
-                if (!list.length || !param) {
+                if (!list.length || !wearableId) {
                     this.showEmpty(list.length > 0);
                     return;
                 }
                 wearableId = list[0].id;
             }
 
+            // A different tab may have removed the selected set since the picker opened.
             const { tw2widget, ItemManager, $, west, Premium, MessageError } = this.window;
 
             this.logger.log(`show wearable, id = ${wearableId}`);
@@ -162,13 +151,10 @@ export class WearableView implements TW2WindowFactoryView {
                 MessageError(formatTranslation(this.language.getTranslation(255), { id: wearableId })).show();
                 return;
             }
+
+            // Keep each icon paired with its saved item for individual and bulk equipment changes.
             this.logger.log('wearable config', wearableConfig);
-            const wearableDOM: WearableDOM = {
-                config: wearableConfig,
-                itemsDOM: [],
-            };
-            // get items
-            wearableDOM.itemsDOM = wearableConfig.items.map(itemId => {
+            const itemsDOM = wearableConfig.items.map(itemId => {
                 const itemDOM = new tw2widget.InventoryItem(ItemManager.get(itemId)).getMainDiv();
 
                 if (this.isWearing(itemId)) {
@@ -180,7 +166,7 @@ export class WearableView implements TW2WindowFactoryView {
                 });
             });
 
-            // append items to DOM
+            // Let long sets wrap without displacing the header or the wear-all button.
             const items = $('<div></div>').css({
                 display: 'flex',
                 flexWrap: 'wrap',
@@ -189,21 +175,16 @@ export class WearableView implements TW2WindowFactoryView {
                 flex: 1,
                 gap: '2px 4px',
             });
-            wearableDOM.itemsDOM.forEach(itemDOM => items.append(itemDOM));
+            items.append(...itemsDOM);
             this.container.empty().append(this.getHeader(wearableConfig, actions), items);
 
-            // add wear all button
+            // Bulk equipment changes require the automation bonus.
             if (Premium.hasBonus('automation')) {
                 this.logger.log('wear all button enabled');
                 const wearAllButton = new west.gui.Button().setCaption(this.language.getTranslation(207)).click(() => {
                     this.errorTracker.execute(() => {
-                        const itemIds = wearableDOM.config.items;
-                        for (let i = 0; i < itemIds.length; i++) {
-                            const itemId = itemIds[i];
-                            const itemDOM = wearableDOM.itemsDOM[i];
-                            // wear an item
-                            this.wear(itemId, itemDOM);
-                        }
+                        // Apply the same bag checks and visual feedback as an individual click.
+                        zip(wearableConfig.items, itemsDOM, (itemId, itemDOM) => this.wear(itemId, itemDOM));
                     });
                 });
                 this.container.append($(wearAllButton.getMainDiv()).css('margin', 0));
@@ -211,7 +192,7 @@ export class WearableView implements TW2WindowFactoryView {
                 this.logger.log('wear all button disabled, no automation');
             }
 
-            this.wearable = wearableDOM;
+            this.wearable = wearableConfig;
         });
     }
 

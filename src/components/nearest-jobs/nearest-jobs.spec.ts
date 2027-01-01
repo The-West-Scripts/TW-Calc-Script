@@ -23,6 +23,7 @@ describe('NearestJobs', () => {
     let logError: jasmine.Spy;
     let showError: jasmine.Spy;
     let nearestJobs: NearestJobs;
+    let window: TheWestWindow;
 
     beforeEach(() => {
         // Model the game's jqXHR so each test can control when pending actions run.
@@ -36,7 +37,7 @@ describe('NearestJobs', () => {
             });
 
         // Capture job order and player-facing errors without opening any game windows.
-        const window = {
+        window = {
             Character: {},
             JobList: {},
             TaskJob: class {
@@ -156,6 +157,60 @@ describe('NearestJobs', () => {
 
         // assert
         expect(showError).toHaveBeenCalledOnceWith('translation 227');
+        expect(track).not.toHaveBeenCalled();
+    });
+
+    it('opens the nearest location of the best eligible job regardless of reply order', async () => {
+        // assemble
+        const fetchJob = jasmine.createSpy('fetchJob');
+        const open = jasmine.createSpy('open');
+        window.Ajax.remoteCallMode = fetchJob;
+        window.JobWindow = { open };
+        window.Character.position = { x: 10, y: 10 };
+        window.Character.level = 5;
+        window.JobList.getJobsIdsByItemId = () => [1, 2, 3];
+        window.JobList.getJobById = id => ({ id, groupid: id, level: id * 5, malus: 10, name: '', shortname: '' });
+        const reply = (requestIndex: number, jobSkillPoints: number, chance: number) => {
+            // Respond for the job actually requested, not an ID supplied by the test.
+            const [, , { jobId }, callback] = fetchJob.calls.argsFor(requestIndex);
+            callback({
+                id: jobId,
+                jobSkillPoints,
+                durations: [{ items: [{ itemid: 42, prop: chance, probBonus: 0 }] }],
+            });
+        };
+
+        // act
+        nearestJobs.openNearestJobWindowByProductId(42);
+        request.resolve({
+            ...map,
+            job_groups: {
+                1: [[1, 1]],
+                2: [
+                    [9, 8],
+                    [11, 12],
+                    [5, 5],
+                ],
+                3: [[20, 20]],
+            },
+        });
+
+        // assert
+        expect(fetchJob.calls.allArgs()).toEqual([
+            ['job', 'job', { jobId: 1, x: 1, y: 1 }, jasmine.any(Function)],
+            ['job', 'job', { jobId: 2, x: 11, y: 12 }, jasmine.any(Function)],
+            ['job', 'job', { jobId: 3, x: 20, y: 20 }, jasmine.any(Function)],
+        ]);
+
+        // act
+        reply(2, 0, 90);
+        reply(1, 10, 50);
+        reply(0, 0, 20);
+        // Allow the combined job responses to reach the window before checking the selection.
+        await new Promise(resolve => setTimeout(resolve));
+
+        // assert
+        expect(open).toHaveBeenCalledOnceWith(2, 11, 12);
         expect(track).not.toHaveBeenCalled();
     });
 

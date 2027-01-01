@@ -19,6 +19,7 @@ export class ErrorLogWindow extends TW2Window {
         textarea.setHeight(355);
         textarea.setWidth(675);
         textarea.setReadonly();
+        // Show recent errors first without changing the tracker's chronological log.
         textarea.setContent(
             [...log]
                 .reverse()
@@ -27,7 +28,7 @@ export class ErrorLogWindow extends TW2Window {
                     if (err.message.length) {
                         row.push(err.message);
                     }
-                    if (err.stack && err.stack.length) {
+                    if (err.stack) {
                         row.push(err.stack);
                     }
                     return row.join('| ');

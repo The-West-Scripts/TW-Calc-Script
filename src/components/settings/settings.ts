@@ -17,7 +17,7 @@ import { TheWestWindow } from '../../@types/the-west';
 @singleton()
 export class Settings {
     private warnedAboutInvalidSettings = false;
-    private defaults: SettingValues = {
+    private readonly defaults: SettingValues = {
         [SettingBoolean.Wardrobe]: true,
         [SettingBoolean.MenuCraftButton]: true,
         [SettingBoolean.TransferFeeCalc]: true,
@@ -38,6 +38,7 @@ export class Settings {
     save(settings: Array<SettingController>): void {
         const output: Record<string, number | boolean | string> = {};
 
+        // Read each control through its native accessor to preserve booleans, numbers and locales.
         settings.forEach(({ name, controller }) => {
             output[name] = 'isSelected' in controller ? controller.isSelected() : controller.getValue();
         });
@@ -48,6 +49,7 @@ export class Settings {
     }
 
     get<T extends Setting>(setting: T): SettingValues[T] {
+        // Older saves can omit new settings, but false and zero are valid choices.
         try {
             const settings = this.storage.getObject<Partial<SettingValues> | null>(StorageKey.settings, {});
             if (settings !== null && typeof settings === 'object' && !Array.isArray(settings)) {
@@ -57,6 +59,7 @@ export class Settings {
             if (!(error instanceof SyntaxError)) throw error;
         }
 
+        // Several features read settings at startup. Warn once and leave the original save intact.
         if (!this.warnedAboutInvalidSettings) {
             this.logger.warn('Invalid saved settings, using defaults');
             this.warnedAboutInvalidSettings = true;

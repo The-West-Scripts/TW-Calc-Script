@@ -34,29 +34,26 @@ export class DuelBar implements Component {
     })
     @CatchErrors('DuelBar.init')
     init(): void {
-        if (this.isEnabled()) {
-            // periodically update the duel bar
-            this.window.setInterval(() => this.update(), this.updateInterval);
-        }
+        // A hidden bar does not need to watch for character movement.
+        if (!this.isEnabled()) return;
+        this.window.setInterval(() => this.update(), this.updateInterval);
     }
 
     @CatchErrors('DuelBar.update')
     private update(): void {
-        if (
-            // if player position changed, update the duel bar
-            this.lastPosition.x !== this.window.Character.position.x ||
-            this.lastPosition.y !== this.window.Character.position.y
-        ) {
-            this.logger.log('updating duel bar...');
-            // set before the request, so a failed one is neither repeated every second nor blocks later updates
-            this.lastPosition.x = this.window.Character.position.x;
-            this.lastPosition.y = this.window.Character.position.y;
-            this.loadNearbyPlayers(
-                this.errorTracker.catchErrors(players => {
-                    this.logger.log('duel bar updated', this.lastPosition, players);
-                }),
-            );
-        }
+        // A change along either axis can put different opponents in range.
+        const { x, y } = this.window.Character.position;
+        if (this.lastPosition.x === x && this.lastPosition.y === y) return;
+
+        // Record the move before searching so a failed request waits for the next move.
+        this.logger.log('updating duel bar...');
+        this.lastPosition.x = x;
+        this.lastPosition.y = y;
+        this.loadNearbyPlayers(
+            this.errorTracker.catchErrors(players => {
+                this.logger.log('duel bar updated', this.lastPosition, players);
+            }),
+        );
     }
 
     appendTo(element: JQuery): void {
@@ -64,17 +61,11 @@ export class DuelBar implements Component {
 
         this.onNearbyPlayersChange(players => {
             this.logger.log('nearby players list has changed', players);
-            if (mainDiv != undefined) {
-                // remove old div
-                mainDiv.remove();
-            }
-            // do not show a duel bar when there are no nearby players
-            if (players.length === 0) {
-                return;
-            }
-            // replace it with new one
+            // An empty result removes stale portraits without leaving an empty bar.
+            mainDiv?.remove();
+            if (!players.length) return;
+
             mainDiv = this.getMainDiv(players);
-            // append it to content
             element.append(mainDiv);
         });
     }
@@ -106,10 +97,7 @@ export class DuelBar implements Component {
 
         // Keep each player's duel and profile actions anchored to their portrait.
         players.forEach(player => {
-            const wayTime = this.window.GameMap.calcWayTime(this.window.Character.position, {
-                x: player.character_x,
-                y: player.character_y,
-            });
+            const wayTime = travelTime(this.window, player);
 
             const title = `${this.language.getTranslation(246)} ${player.player_name} (${wayTime.formatDuration()})`;
             const avatar = this.window.$(`
@@ -237,7 +225,7 @@ function loadNearbyPlayers(
                 }
 
                 // Rank the complete bar by travel time, not by page.
-                sortPlayersByDistance(w, output);
+                output.sort((a, b) => travelTime(w, a) - travelTime(w, b));
                 callback(output);
             }),
             'json',
@@ -245,17 +233,7 @@ function loadNearbyPlayers(
     }
 }
 
-function sortPlayersByDistance(w: TheWestWindow, players: Array<DuelWindowPlayer>) {
-    players.sort((a, b) => {
-        const way_time_1 = w.GameMap.calcWayTime(w.Character.position, {
-            x: a.character_x,
-            y: a.character_y,
-        });
-        const way_time_2 = w.GameMap.calcWayTime(w.Character.position, {
-            x: b.character_x,
-            y: b.character_y,
-        });
-
-        return way_time_1 - way_time_2;
-    });
+function travelTime(window: TheWestWindow, player: DuelWindowPlayer): number {
+    // Rank opponents by the same travel time shown in each portrait's tooltip.
+    return window.GameMap.calcWayTime(window.Character.position, { x: player.character_x, y: player.character_y });
 }

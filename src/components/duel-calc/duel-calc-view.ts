@@ -19,6 +19,7 @@ export class DuelCalcView implements TW2WindowView<WestCalcWindowTab> {
     ) {}
 
     init(): void {
+        // Show results for the prefilled character values before the first edit.
         this.calcMaxDuelLevel();
         this.calcExperience();
     }
@@ -43,6 +44,7 @@ export class DuelCalcView implements TW2WindowView<WestCalcWindowTab> {
             gap: '6px 24px',
             marginTop: 10,
         });
+        // Keep each native field and its label together opposite the results.
         for (const field of fields) {
             body.append(
                 field.getMainDiv().css({
@@ -54,9 +56,11 @@ export class DuelCalcView implements TW2WindowView<WestCalcWindowTab> {
                 }),
             );
         }
+        // Only the experience calculator needs an explicit calculation button.
         if (button) {
             body.append($(button).css({ gridColumn: 1, justifySelf: 'end' }));
         }
+        // Align both result lines with the first two input rows.
         body.append(
             output.css({
                 display: 'grid',
@@ -81,6 +85,7 @@ export class DuelCalcView implements TW2WindowView<WestCalcWindowTab> {
             .setLabel(this.language.getTranslation(66))
             .setValue(this.window.Character.duelLevel.toString());
 
+        // The initial render and subsequent edits use the same rounding rules.
         this.calcMaxDuelLevel = getMaxDuelLevelFunction(duelLevelInput, maxDuelLevelOutput, minDuelLevelOutput);
         duelLevelInput.addKeyUpListener(this.calcMaxDuelLevel);
 
@@ -96,6 +101,7 @@ export class DuelCalcView implements TW2WindowView<WestCalcWindowTab> {
     }
 
     private getMotivationCalculatorContent(): JQuery {
+        // Start with the player's level and an opponent ten levels higher.
         const duelLevelInput1 = new this.window.west.gui.Textfield()
             .setId('TWCalc_DuelLevel1')
             .setWidth(100)
@@ -110,6 +116,7 @@ export class DuelCalcView implements TW2WindowView<WestCalcWindowTab> {
             .onlyNumeric()
             .setValue(this.window.Character.duelLevel + 10);
 
+        // Until the duel or saloon window loads motivation, the game supplies zero.
         const duelMotivation = this.window.Character.duelMotivation;
         const motivationInput = new this.window.west.gui.Textfield()
             .setId('TWCalc_DuelLevelMotivation')
@@ -118,7 +125,6 @@ export class DuelCalcView implements TW2WindowView<WestCalcWindowTab> {
                 `<img alt="" src="images/job/motivation.png" style="vertical-align: middle"> ${this.language.getTranslation(71)}`,
             )
             .onlyNumeric()
-            // 0 until the game loads it with the duel or saloon window
             .setValue(Math.round((duelMotivation || 1) * 100));
 
         const output = $('<div></div>');
@@ -148,7 +154,7 @@ export function getMaxDuelLevelFunction(
     return function () {
         const level = Number(duelLevelInput.getValue());
 
-        // integer factors, because e.g. 21 / 1.4 is 15.000000000000002 and would be rounded up to 16
+        // Integer factors avoid rounding 21 / 1.4 up to 16 instead of 15.
         maxDuelLevelOutput.html(Math.floor((level * 14) / 10).toString());
         minDuelLevelOutput.html(Math.ceil((level * 10) / 14).toString());
     };
@@ -166,13 +172,16 @@ export function getDuelExperienceFunction(
         const duelLevel2 = Number(duelLevelInput2.getValue());
         const motivation = Number(motivationInput.getValue());
 
+        // Victory triples rounded duel XP, but defeat divides before rounding.
         const experience = (7 * duelLevel2 - 5 * duelLevel1 + 5) * (motivation / 100);
-        const gained = Math.round(experience) * 3;
+        const duelXp = Math.round(experience);
+        const gained = duelXp * 3;
         const lost = Math.round(experience / 3);
 
+        // Escape the translated text before inserting the bold numeric values.
         const victory = formatTranslation(escapeHtml(language.getTranslation(265)), {
             xp: `<b>${gained}</b>`,
-            duelXp: `<b>${Math.round(experience)}</b>`,
+            duelXp: `<b>${duelXp}</b>`,
         });
         const defeat = formatTranslation(escapeHtml(language.getTranslation(266)), { duelXp: `<b>${lost}</b>` });
         duelExperienceOutput.html(`<div>${victory}</div><div>${defeat}</div>`);

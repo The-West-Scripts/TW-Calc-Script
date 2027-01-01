@@ -1,10 +1,8 @@
-/**
- * Invisible error is tracked by the error tracked, but the error notification is not shown.
- */
+// Keep the error in reports and the local log without showing a game notification.
 export class InvisibleError extends Error {
     constructor(fromError: Error) {
         super(fromError.message);
-        // Error sets its own `stack` on the instance, so a getter on the prototype would never be used
+        // Point to the original failure rather than the creation of this wrapper.
         this.stack = fromError.stack;
     }
 
