@@ -22,6 +22,7 @@ export class NearestJobs implements Component {
     public readonly list: NearestJobsList;
 
     private map?: MapAjaxResponse;
+    private minimapRequest?: JQuery.jqXHR<MapAjaxResponse>;
     private onJobListChangeCallbacks: Array<(jobList: Array<number>) => void> = [];
 
     constructor(
@@ -127,16 +128,26 @@ export class NearestJobs implements Component {
             return safeCallback?.(this.map);
         }
 
-        if (showUserMessage) {
-            new this.window.UserMessage(this.language.getTranslation(143), 'success').show();
+        let request = this.minimapRequest;
+        if (request?.state() !== 'pending') {
+            if (showUserMessage) {
+                new this.window.UserMessage(this.language.getTranslation(143), 'success').show();
+            }
+            request = this.window.Ajax.get<MapAjaxResponse>('map', 'get_minimap', {}, data => {
+                if (data.error) {
+                    return new this.window.UserMessage(this.language.getTranslation(228)).show();
+                }
+                this.map = data;
+            });
+            this.minimapRequest = request;
+            request.always(() => {
+                this.minimapRequest = undefined;
+            });
         }
 
-        this.window.Ajax.get<MapAjaxResponse>('map', 'get_minimap', {}, (data): void => {
-            if (data.error) {
-                return new this.window.UserMessage(this.language.getTranslation(228)).show();
-            }
-            this.map = data;
-            safeCallback?.(data);
+        // jQuery runs these in click order after the game's success callback has populated the cache.
+        request.done(() => {
+            if (this.map) safeCallback?.(this.map);
         });
     }
 

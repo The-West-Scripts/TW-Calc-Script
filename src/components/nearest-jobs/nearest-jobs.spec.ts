@@ -1,3 +1,4 @@
+import $ from 'jquery';
 import { Config } from '../config/config';
 import { ErrorTracker } from '../error-tracker/error-tracker';
 import { Language } from '../language/language';
@@ -14,7 +15,9 @@ describe('NearestJobs', () => {
         throw error;
     };
 
-    let respond: (data: MapAjaxResponse) => void;
+    const map: MapAjaxResponse = { error: false, job_groups: {}, quest_locations: {}, towns: {} };
+    let request: JQuery.Deferred<MapAjaxResponse>;
+    let queuedJobs: number[];
     let get: jasmine.Spy;
     let track: jasmine.Spy;
     let showError: jasmine.Spy;
@@ -22,14 +25,27 @@ describe('NearestJobs', () => {
 
     beforeEach(() => {
         showError = jasmine.createSpy('showError');
-        get = jasmine.createSpy('get').and.callFake((_: string, __: string, ___: object, callback: typeof respond) => {
-            respond = callback;
-        });
+        queuedJobs = [];
+        get = jasmine
+            .createSpy('get')
+            .and.callFake((_: string, __: string, ___: object, callback: (data: MapAjaxResponse) => void) => {
+                request = $.Deferred<MapAjaxResponse>();
+                return request.done(callback);
+            });
         const window = {
             Character: {},
             JobList: {},
-            TaskQueue: { queue: [] },
+            TaskJob: class {
+                constructor(readonly id: number) {}
+            },
+            TaskQueue: { queue: [], add: (job: { id: number }) => queuedJobs.push(job.id) },
             MessageError: (message: string) => ({ show: () => showError(message) }),
+            UserMessage: class {
+                constructor(private readonly message: string) {}
+                show() {
+                    showError(this.message);
+                }
+            },
             Ajax: { get },
         } as unknown as TheWestWindow;
         const logger = new Mock<Logger>({ log: Mock.ANY_FUNC }).Object;
@@ -59,34 +75,65 @@ describe('NearestJobs', () => {
 
         const loaded = jasmine.createSpy('loaded');
         nearestJobs.getMinimap(loaded);
-        const map = { error: false, job_groups: {}, quest_locations: {}, towns: {} };
-        respond(map);
+        request.resolve(map);
         nearestJobs.getMinimap(loaded);
 
         expect(get).toHaveBeenCalledTimes(1);
         expect(loaded.calls.allArgs()).toEqual([[map], [map]]);
     });
 
+    it('queues quick job starts in click order using one minimap request', () => {
+        spyOn(nearestJobs, 'find').and.returnValue({ x: 10, y: 20, distance: 0 });
+        nearestJobs.start(1, 15);
+        nearestJobs.start(2, 3600);
+
+        expect(get).toHaveBeenCalledTimes(1);
+        expect(queuedJobs).toEqual([]);
+        request.resolve(map);
+        expect(queuedJobs).toEqual([1, 2]);
+    });
+
+    it('retries after transport and game errors without replaying failed actions', () => {
+        const failed = jasmine.createSpy('failed');
+        const loaded = jasmine.createSpy('loaded');
+        nearestJobs.getMinimap(failed);
+        nearestJobs.getMinimap(failed);
+        request.reject();
+
+        nearestJobs.getMinimap(failed);
+        request.resolve({ ...map, error: true });
+        expect(showError).toHaveBeenCalledOnceWith('translation 228');
+
+        nearestJobs.getMinimap(loaded);
+        request.resolve(map);
+        expect(get).toHaveBeenCalledTimes(3);
+        expect(failed).not.toHaveBeenCalled();
+        expect(loaded).toHaveBeenCalledOnceWith(map);
+    });
+
     it('shows the translated warning when neither a player position nor a queued destination is available', () => {
         nearestJobs.openNearestJobWindowByProductId(42);
-        respond({ error: false, job_groups: {}, quest_locations: {}, towns: {} });
+        request.resolve(map);
 
         expect(showError).toHaveBeenCalledOnceWith('translation 227');
         expect(track).not.toHaveBeenCalled();
     });
 
-    it('tracks an error of the minimap callback once when the map is fetched', () => {
+    it('tracks a throwing minimap callback once and still runs the next action', () => {
+        const loaded = jasmine.createSpy('loaded');
         nearestJobs.getMinimap(throwError);
+        nearestJobs.getMinimap(loaded);
         expect(track).not.toHaveBeenCalled();
 
-        respond({ error: false } as MapAjaxResponse);
+        request.resolve(map);
 
         expect(track).toHaveBeenCalledOnceWith(error);
+        expect(loaded).toHaveBeenCalledOnceWith(map);
     });
 
     it('tracks an error of the minimap callback once when the map is cached', () => {
         nearestJobs.getMinimap();
-        respond({ error: false } as MapAjaxResponse);
+        request.resolve(map);
 
         nearestJobs.getMinimap(throwError);
 

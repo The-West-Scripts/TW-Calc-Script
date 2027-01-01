@@ -515,7 +515,7 @@ export interface GameScript {
 }
 
 export interface Ajax {
-    get<T>(window: string, ajax: string, param: Record<string, string>, callback: (data: T) => void): void;
+    get<T>(window: string, ajax: string, param: Record<string, string>, callback: (data: T) => void): JQuery.jqXHR<T>;
     remoteCallMode<T, D = Record<string, unknown>>(
         window: string,
         mode: string,
