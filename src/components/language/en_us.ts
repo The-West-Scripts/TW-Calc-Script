@@ -1,7 +1,7 @@
 // Hosted packs share these IDs. Append new entries; never renumber keys or fill gaps.
 export default {
-    // Battle Calc checkbox: include the premium character bonus in the calculation.
-    lang_2: 'Apply premium bonus',
+    // Battle Calc checkbox for the premium Character bonus, also known as VIP-Bonus.
+    lang_2: 'Apply premium "Character bonus" / VIP-Bonus',
     // Link from the game's installed scripts panel to TW-Calc settings.
     lang_3: 'Settings',
     // Battle Calc heading above the six skill inputs.
