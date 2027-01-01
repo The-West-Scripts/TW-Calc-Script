@@ -1,6 +1,6 @@
 // Hosted packs share these IDs. Append new entries; never renumber keys or fill gaps.
 export default {
-    // Battle Calc checkbox for the premium Character bonus, also known as VIP-Bonus.
+    // Battle Calc > Character checkbox. Use the game's name for the premium Character bonus (VIP-Bonus).
     lang_2: 'Apply premium "Character bonus" / VIP-Bonus',
     // Link from the game's installed scripts panel to TW-Calc settings.
     lang_3: 'Settings',
@@ -14,15 +14,15 @@ export default {
     lang_8: 'Dodging',
     // Battle Calc input for the Aiming skill, distinct from the attack result.
     lang_9: 'Aiming',
-    // Attack bonus input and hit value for both sides of a fort battle.
+    // Battle Calc attack bonus input and hit stat under both fort battle headings in Battle Calc and My Character.
     lang_14: 'Attack',
     // Battle Calc selector for ground, flag, tower, or wall positions.
     lang_18: 'Map position',
-    // Battle Calc checkbox: apply the tower bonus for the selected character class.
+    // Battle Calc > Character checkbox. Applies the tower bonus when the tower matches the selected class.
     lang_20: 'Tower matches your character class',
     // Battle position outside the fort structures and flag area.
     lang_21: 'Ground',
-    // Battle position option followed by a tower level from 0 to 5.
+    // Battle Calc > Map position. The selector appends a level from 0 to 5, e.g. "Tower - level 3".
     lang_22: 'Tower - level',
     // Total health result in Battle Calc and My Character, followed by a number and lang_252.
     lang_28: 'Health',
@@ -54,11 +54,11 @@ export default {
     lang_42: 'Worker',
     // Battle Calc label above the class selector within the Character section.
     lang_46: 'Character class',
-    // Defense bonus input and dodge value for both sides of a fort battle.
+    // Battle Calc defense bonus input and dodge stat under both fort battle headings in Battle Calc and My Character.
     lang_51: 'Defense',
-    // Duel Calc heading above the minimum and maximum levels of eligible opponents.
+    // First Duel Calc section: entering your dueling level updates the range of eligible opponents.
     lang_63: 'Eligible opponents',
-    // Duel Calc heading above the victory and defeat estimates.
+    // Second Duel Calc section: both dueling levels and motivation determine the victory and defeat estimates.
     lang_64: 'Experience gained or lost in a duel',
     // Player's own dueling level input in both duel calculators.
     lang_66: 'Your dueling level',
@@ -86,10 +86,6 @@ export default {
     lang_82: 'Time',
     // Title of the notification shown when an alarm goes off.
     lang_83: 'TW-Calc alarm clock',
-    // Start of the victory result, immediately before the regular XP amount.
-    lang_86: 'Victory: You gain',
-    // Joins the regular XP amount to the duel XP amount in the victory result.
-    lang_87: 'XP and',
     // Success notification after saving settings or manually saving notes.
     lang_88: 'Saved',
     // Notification after confirming deletion of the notepad contents.
@@ -124,15 +120,13 @@ export default {
     lang_108: 'Show transfer fees in the bank window',
     // Settings checkbox for the XP, health, and energy bar tooltips.
     lang_109: 'Show XP progress and time to full health and energy',
-    // Ends both duel results after the amount of duel XP gained or lost.
-    lang_110: 'duel XP.',
     // Update prompt label before the available version number.
     lang_111: 'New version',
     // Heading above the update notes. The dialog adds the question mark.
     lang_112: "What's new",
     // Notepad deletion confirmation only; other languages explicitly mention notes.
     lang_123: 'Delete all your notes?',
-    // Battle Calc bonus input and resistance result for attackers and defenders.
+    // Battle Calc bonus input and resistance stat for both sides in Battle Calc and My Character.
     lang_140: 'Resistance',
     // Damage bonus input and calculated damage in Battle Calc and My Character.
     lang_141: 'Damage',
@@ -152,7 +146,7 @@ export default {
     lang_151: 'Search for a job',
     // Job editor title, Settings button, and right-hand menu tooltip and heading.
     lang_152: 'Job list',
-    // Settings checkbox that redirects the game's crafting button to TW-Calc.
+    // Settings checkbox that redirects the game's crafting button to TW-Calc for players with a profession.
     lang_153: 'Open TW-Calc crafting from the game menu',
     // Placeholder for the name of a set based on selected skills.
     lang_157: 'Set name',
@@ -226,15 +220,13 @@ export default {
     lang_197: 'Oktoberfest',
     // Tombola event name for the Day of the Dead card game.
     lang_198: 'Day of the Dead',
-    // Start of the defeat result, followed by the amount lost and lang_110.
-    lang_199: 'Defeat: You lose',
     // Energy bar tooltip before the current and maximum energy values.
     lang_200: 'Energy',
     // Battle Calc label shared by the minimum and maximum weapon damage inputs.
     lang_201: 'Weapon damage',
     // Battle Calc heading above the attack, defense, resistance, and damage bonus inputs.
     lang_202: 'Equipment bonuses',
-    // Battle position option followed by a wall level from 0 to 5.
+    // Battle Calc > Map position. The selector appends a level from 0 to 5, e.g. "Wall level 3".
     lang_203: 'Wall level',
     // Hint when the minimap has no location for the quest giver.
     lang_204: 'Accept the quest to see the quest giver on the map.',
@@ -358,4 +350,8 @@ export default {
     lang_263: 'Donate with PayPal',
     // Birthday dialog button that opens the TW-Calc homepage.
     lang_264: 'Visit website',
+    // Duel Calc victory line. Keep {xp} for regular XP and {duelXp} for duel XP gained. Both appear in bold.
+    lang_265: 'Victory: You gain {xp} XP and {duelXp} duel XP.',
+    // Duel Calc defeat line. Keep {duelXp} for the amount lost, shown in bold. No regular XP is lost.
+    lang_266: 'Defeat: You lose {duelXp} duel XP.',
 };

@@ -1,6 +1,6 @@
 import { ErrorTracker } from '../error-tracker/error-tracker';
 import { escapeHtml } from '../../utils/escape-html';
-import { Language } from '../language/language';
+import { formatTranslation, Language } from '../language/language';
 import { TheWestWindow } from '../../@types/the-west';
 import { TW2WindowFactoryView } from '../tw2-window/tw2-window.types';
 import { WearableConfig, WearableViewConfig } from './wearable-view.types';
@@ -208,7 +208,7 @@ export class WearableView implements TW2WindowFactoryView {
             const wearableConfig = this.config.show(wearableId, this.actions);
             if (!wearableConfig) {
                 this.logger.error(`not found a wearable id = ${wearableId}`);
-                MessageError(this.language.getTranslation(255).replace('{id}', String(wearableId))).show();
+                MessageError(formatTranslation(this.language.getTranslation(255), { id: wearableId })).show();
                 return;
             }
             this.logger.log('wearable config', wearableConfig);

@@ -1,6 +1,6 @@
 import { CraftingRecipeDifficulty, Item, TheWestWindow, tw2gui, tw2widget } from '../../@types/the-west';
 import { CraftService } from './craft-service';
-import { Language } from '../language/language';
+import { formatTranslation, Language } from '../language/language';
 import { Logger } from '../logger/logger';
 import { Resource } from './craft.types';
 import { wrapError } from '../error-tracker/wrap-error';
@@ -336,7 +336,7 @@ export class Recipe {
         plusMinusField.divMain.on('mouseover', () =>
             plusMinusField.divMain.attr(
                 'title',
-                this.language.getTranslation(253).replace('{max}', String(plusMinusField.getMax())),
+                formatTranslation(this.language.getTranslation(253), { max: plusMinusField.getMax() }),
             ),
         );
         return plusMinusField;

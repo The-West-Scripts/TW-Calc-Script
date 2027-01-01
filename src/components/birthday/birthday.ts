@@ -3,8 +3,8 @@ import { Component } from '../component.types';
 import { Config } from '../config/config';
 import { ErrorTracker } from '../error-tracker/error-tracker';
 import { escapeHtml } from '../../utils/escape-html';
+import { formatTranslation, Language } from '../language/language';
 import { inject, singleton } from 'tsyringe';
-import { Language } from '../language/language';
 import { Logger } from '../logger/logger';
 import { Storage } from '../storage/storage';
 import { StorageKey } from '../storage/storage.types';
@@ -60,7 +60,7 @@ export class Birthday implements Component {
         const age = thisYear - this.date.getFullYear();
 
         new this.window.west.gui.Dialog()
-            .setTitle(this.language.getTranslation(259).replace('{age}', String(age)))
+            .setTitle(formatTranslation(this.language.getTranslation(259), { age }))
             .setText(
                 `<div style="display: flex; flex-direction: column; padding: 8px; align-items: center">
                     <div style="padding: 8px">

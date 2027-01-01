@@ -54,7 +54,8 @@ What the script relies on in the game is listed in [CLAUDE.md](./CLAUDE.md#what-
 
 Use `language.getTranslation(id)` for player-facing text. Append new `lang_<id>` entries to
 [`en_us.ts`](./src/components/language/en_us.ts) without renumbering keys or reusing retired IDs. Above each entry,
-describe where the text appears and note any placeholders or adjoining text. Keep placeholders such as `{age}` intact when translating.
+describe where the text appears. Use `formatTranslation` with named placeholders for complete messages instead of joining
+translated fragments. Translators can move placeholders such as `{age}` but must keep their names intact.
 Packs served by tw-calc.net use the same IDs. The script falls back to bundled English for missing entries.
 
 ### Code style

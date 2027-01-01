@@ -9,6 +9,12 @@ import { TheWestWindow } from '../../@types/the-west';
 
 const fetchTimeout = 4000;
 
+export function formatTranslation(template: string, values: Record<string, string | number>): string {
+    return template.replace(/\{(\w+)\}/g, (placeholder, name: string) =>
+        Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : placeholder,
+    );
+}
+
 @singleton()
 export class Language {
     private languagePack?: LanguagePack;
@@ -104,7 +110,15 @@ export class Language {
             // and the callback was called
             return;
         }
-        this.languagePack = languagePack;
+        // Older hosted and cached packs split duel results into fragments. Prefer complete translations when available.
+        const { lang_86: victory, lang_87: xpAnd, lang_110: duelXpUnit, lang_199: defeat } = languagePack;
+        this.languagePack = { ...languagePack };
+        if (!languagePack.lang_265 && victory && xpAnd && duelXpUnit) {
+            this.languagePack.lang_265 = `${victory} {xp} ${xpAnd} {duelXp} ${duelXpUnit}`;
+        }
+        if (!languagePack.lang_266 && defeat && duelXpUnit) {
+            this.languagePack.lang_266 = `${defeat} {duelXp} ${duelXpUnit}`;
+        }
         const callback = this.cb;
         if (!callback) {
             throw new Error('callback is not defined, was init method called?');
