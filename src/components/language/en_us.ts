@@ -35,7 +35,7 @@ export default {
     // Battle Calc section containing level, weapon damage, class, and position.
     lang_32: 'Character',
     // Heading for the defender's stats in Battle Calc and My Character.
-    lang_33: 'Defending a fort',
+    lang_33: 'Fort battle defense',
     // Notepad button and title of the confirmation dialog for clearing all notes.
     lang_35: 'Delete',
     // Button to save the notepad contents or a custom wardrobe set.
