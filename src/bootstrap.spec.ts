@@ -1,23 +1,42 @@
+import $ from 'jquery';
 import { bootstrap } from './bootstrap';
-import { Config } from './components/config/config';
 import { container } from 'tsyringe';
+import { Game, GameScript, TheWestWindow } from './@types/the-west';
 import { Initializer } from './initializer';
+import { Language } from './components/language/language';
 import { Mock } from 'ts-mocks';
-import { WestCalc } from './components/west-calc/west-calc';
+import { VERSION } from './constants';
 
 describe('bootstrap', () => {
-    it('exposes the installed version on the public API', () => {
+    // Child containers share singleton instances with the initializer specs.
+    afterEach(() => container.clearInstances());
+
+    it('resolves the application and exposes its initializer and version on the public API', () => {
         // assemble
         const dependencyContainer = container.createChildContainer();
-        const config = new Config();
-        const initializer = new Mock<Initializer>({ config, westCalc: new Mock<WestCalc>().Object });
-        dependencyContainer.register(Initializer, { useValue: initializer.Object });
+        const game = new Mock<TheWestWindow>({
+            $,
+            console,
+            Game: new Mock<Game>({ version: 2.266 }).Object,
+            TheWestApi: { register: () => new Mock<GameScript>().Object },
+        }).Object;
+        dependencyContainer.register('window', { useValue: game });
+        dependencyContainer.register('localStorage', { useValue: { getItem: () => null } });
+        dependencyContainer.register('tw2patch', { useValue: Mock.ANY_FUNC });
+
+        // clearInstances also removes the values registered by the component decorators.
+        dependencyContainer.register('onGoingEntry', { useValue: Mock.ANY_FUNC });
+        dependencyContainer.register('timeout', { useValue: 1000 });
+
+        // Resolve the real component graph but stop before fetching translations or starting timers.
+        const initLanguage = spyOn(Language.prototype, 'init');
 
         // act
         const twCalcObject = bootstrap(dependencyContainer);
 
         // assert
-        expect(twCalcObject.version).toBe(config.version);
-        expect(twCalcObject._initializer).toBe(initializer.Object);
+        expect(initLanguage).toHaveBeenCalledTimes(1);
+        expect(twCalcObject._initializer).toBe(dependencyContainer.resolve(Initializer));
+        expect(twCalcObject.version).toBe(VERSION);
     });
 });

@@ -170,9 +170,14 @@ describe('NearestJobs', () => {
         window.Character.level = 5;
         window.JobList.getJobsIdsByItemId = () => [1, 2, 3];
         window.JobList.getJobById = id => ({ id, groupid: id, level: id * 5, malus: 10, name: '', shortname: '' });
-        const reply = (id: number, jobSkillPoints: number, chance: number) => {
-            const callback = fetchJob.calls.argsFor(id - 1)[3];
-            callback({ id, jobSkillPoints, durations: [{ items: [{ itemid: 42, prop: chance, probBonus: 0 }] }] });
+        const reply = (requestIndex: number, jobSkillPoints: number, chance: number) => {
+            // Respond for the job actually requested, not an ID supplied by the test.
+            const [, , { jobId }, callback] = fetchJob.calls.argsFor(requestIndex);
+            callback({
+                id: jobId,
+                jobSkillPoints,
+                durations: [{ items: [{ itemid: 42, prop: chance, probBonus: 0 }] }],
+            });
         };
 
         // act
@@ -189,9 +194,18 @@ describe('NearestJobs', () => {
                 3: [[20, 20]],
             },
         });
-        reply(3, 0, 90);
-        reply(2, 10, 50);
-        reply(1, 0, 20);
+
+        // assert
+        expect(fetchJob.calls.allArgs()).toEqual([
+            ['job', 'job', { jobId: 1, x: 1, y: 1 }, jasmine.any(Function)],
+            ['job', 'job', { jobId: 2, x: 11, y: 12 }, jasmine.any(Function)],
+            ['job', 'job', { jobId: 3, x: 20, y: 20 }, jasmine.any(Function)],
+        ]);
+
+        // act
+        reply(2, 0, 90);
+        reply(1, 10, 50);
+        reply(0, 0, 20);
         // Allow the combined job responses to reach the window before checking the selection.
         await new Promise(resolve => setTimeout(resolve));
 

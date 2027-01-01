@@ -222,7 +222,9 @@ export class TombolaExporter implements Component {
 
         // The same prize can occur in multiple categories on a single wheel.
         levels[category] ??= {};
-        levels[category][prize] = (levels[category][prize] ?? 0) + 1;
+
+        // Imported backups can store prize counts as strings, so add numerically.
+        levels[category][prize] = Number(levels[category][prize] ?? 0) + 1;
         this.storage.setObject(StorageKey.tombola, tombolas);
     }
 

@@ -19,6 +19,7 @@ describe('TombolaExporter', () => {
     let get: jasmine.Spy;
     let track: jasmine.Spy;
     let warn: jasmine.Spy;
+    let getObject: jasmine.Spy;
     let setObject: jasmine.Spy;
     let wheelPrototype: { process: Function };
 
@@ -35,6 +36,7 @@ describe('TombolaExporter', () => {
         get = jasmine.createSpy('get').and.returnValue(request);
         track = jasmine.createSpy('track');
         warn = jasmine.createSpy('warn');
+        getObject = jasmine.createSpy('getObject').and.returnValue({});
         setObject = jasmine.createSpy('setObject');
 
         // Let the real wheel patch intercept the game's response before the callback runs.
@@ -61,7 +63,7 @@ describe('TombolaExporter', () => {
             {} as WindowLocalStorage['localStorage'],
             new Mock<TWCalcStorage>({
                 has: () => true,
-                getObject: <T>() => ({}) as T,
+                getObject,
                 setObject,
             }).Object,
             new Mock<Logger>({ log: Mock.ANY_FUNC, warn, error: Mock.ANY_FUNC }).Object,
@@ -105,6 +107,23 @@ describe('TombolaExporter', () => {
         // assert
         expect(exportedSpin()).toEqual({ tombolaId, prize: 2354000, category: 0, level: 0 });
         expect(track).not.toHaveBeenCalled();
+    });
+
+    it('increments an imported string prize count as a number', () => {
+        // assemble
+        const prize = 2354000;
+        setup('Octoberfest', { itemId: prize, itemEnhance: 25 });
+        getObject.and.returnValue({
+            [tombolaId]: { key: tombolaId, spins: { total: 2, free: 0 }, levels: { 1: { [prize]: '2' } } },
+        });
+
+        // act
+        spin('main', { enhance: 25, payid: 2 });
+
+        // assert
+        expect(setObject).toHaveBeenCalledOnceWith(StorageKey.tombola, {
+            [tombolaId]: jasmine.objectContaining({ levels: { 1: { [prize]: 3 } } }),
+        });
     });
 
     it('keeps a prize locally without exporting a spin whose stake is unknown', () => {
