@@ -9,6 +9,7 @@ import { Logger } from '../logger/logger';
 import { Storage } from '../storage/storage';
 import { StorageKey } from '../storage/storage.types';
 import { TheWestWindow } from '../../@types/the-west';
+import { twCalcLink } from '../../utils/tw-calc-link';
 
 @singleton()
 export class Birthday implements Component {
@@ -72,7 +73,7 @@ export class Birthday implements Component {
             )
             .addButton(this.language.getTranslation(264), () => {
                 this.storage.setNumber(StorageKey.birthday, thisYear);
-                this.window.open(this.config.website);
+                this.window.open(twCalcLink(this.config.website, 'birthday'));
             })
             .addButton(this.language.getTranslation(162), () => {
                 this.storage.setNumber(StorageKey.birthday, thisYear);

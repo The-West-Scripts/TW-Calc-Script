@@ -3,7 +3,7 @@
 // @version %%VERSION%%
 // @description The-West Battle Calc, Notepad, Battle stats, Duel Calc, Duel List, Craft List, Job List, Wardrobe, Tombola Analyser
 // @author %%AUTHOR%%
-// @homepageURL http://tw-calc.net
+// @homepageURL https://tw-calc.net/?utm_source=userscript&utm_referrer=userscript-manager
 // @include	https://*.the-west.*/game.php*
 // @include	https://*.the-west.com.*/game.php*
 // @include	https://*.the-west.*.com/game.php*

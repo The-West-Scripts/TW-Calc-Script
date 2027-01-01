@@ -1,4 +1,5 @@
 import en_us from '../language/en_us';
+import { twCalcLink } from '../../utils/tw-calc-link';
 import { UPDATE_URL, VERSION, WEBSITE } from '../../constants';
 import type { TheWestWindow } from '../../@types/the-west';
 import type { UpdaterResponse } from './updater.types';
@@ -176,5 +177,5 @@ export function showUpdateLink(
 
 export function getUpdateUrl(): string {
     // Avoid reinstalling a cached copy of the previous release.
-    return `${UPDATE_URL}?t=${Date.now()}`;
+    return twCalcLink(`${UPDATE_URL}?t=${Date.now()}`, 'updater');
 }

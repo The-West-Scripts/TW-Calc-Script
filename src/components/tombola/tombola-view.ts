@@ -5,6 +5,7 @@ import { Language } from '../language/language';
 import { Logger } from '../logger/logger';
 import { TheWestWindow, tw2gui } from '../../@types/the-west';
 import { TombolaExporter } from './tombola-exporter';
+import { twCalcLink } from '../../utils/tw-calc-link';
 
 @singleton()
 export class TombolaView {
@@ -95,12 +96,12 @@ export class TombolaView {
         const tombolaInfo = allTombolaInfo[tombolaId];
         const tombola = this.tombolaExporter.getFromStorage()[tombolaInfo.id];
         this.logger.log('showing tombola id = ' + tombolaId, tombolaInfo);
-        const link = $(
-            `<a href="${this.config.website}/tombola/${tombolaInfo.tombolaId}" target="_blank">${getTombolaHeader(
-                this.tombolaExporter,
-                tombolaInfo,
-            )}</a>`,
-        );
+
+        // The website uses the event's public identifier rather than its storage key.
+        const href = twCalcLink(`${this.config.website}/tombola/${tombolaInfo.tombolaId}`, 'tombola');
+        const link = $('<a target="_blank"></a>')
+            .attr('href', href)
+            .text(getTombolaHeader(this.tombolaExporter, tombolaInfo));
         this.tombolaName.empty().append(link);
 
         // A new selection replaces the previous wheel and starts at the first category.

@@ -20,6 +20,7 @@ import { Settings } from './components/settings/settings';
 import { SettingString } from './components/settings/settings.types';
 import { TombolaExporter } from './components/tombola/tombola-exporter';
 import { tw2patch } from './tw2-patch';
+import { twCalcLink } from './utils/tw-calc-link';
 import { Updater } from './components/updater/updater';
 import { WestCalc } from './components/west-calc/west-calc';
 
@@ -87,18 +88,21 @@ export class Initializer {
         const { scriptShortName, scriptName, website, author, contributors } = this.config;
         const authors = `${author}, ${contributors.join(', ')}`;
 
-        return this.window.TheWestApi.register(scriptShortName, scriptName, gameMin, gameMax, authors, website);
+        // The game supplies its own website button outside our script info panel.
+        const homepage = twCalcLink(website, 'scripts-panel');
+        return this.window.TheWestApi.register(scriptShortName, scriptName, gameMin, gameMax, authors, homepage);
     }
 
     @CatchErrors('Initializer.setGui')
     private setGui(api: GameScript): void {
         // The scripts panel can open settings through the public API after bootstrap.
         const { website, githubUrl, discordUrl } = this.config;
+        const homepage = escapeHtml(twCalcLink(website, 'script-info'));
         const links = this.window
             .$(
                 `<div style="font-size: 20px; font-family: Georgia, 'Times New Roman', serif; text-align: center; margin: 15px; text-shadow: 1px 1px 0 #FFCC66, 1px 1px 2px #000000;"></div>`,
             )
-            .append(`<div style="margin-bottom: 8px"><a href="${website}" target="_blank">${website}</a></div>`)
+            .append(`<div style="margin-bottom: 8px"><a href="${homepage}" target="_blank">${website}</a></div>`)
             .append(`<div style="margin-bottom: 8px"><a href="${discordUrl}" target="_blank">Discord</a></div>`)
             .append(`<div style="margin-bottom: 32px"><a href="${githubUrl}" target="_blank">GitHub</a></div>`)
             .append(

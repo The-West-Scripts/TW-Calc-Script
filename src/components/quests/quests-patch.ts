@@ -4,6 +4,7 @@ import { getItemShopType } from '../../utils/items';
 import { HiddenTasksWindow } from '../nearest-jobs/hid-tasks';
 import { Language } from '../language/language';
 import { TheWestWindow } from '../../@types/the-west';
+import { twCalcLink } from '../../utils/tw-calc-link';
 
 export function questsMonkeyPatch(window: TheWestWindow, language: Language, config: Config): void {
     // Add shortcuts to individual requirements and a reference link to the quest itself.
@@ -63,16 +64,19 @@ function questsGetMinimapLinkPatch(window: HiddenTasksWindow, language: Language
 }
 
 function questRenderPatch(window: TheWestWindow, language: Language, config: Config): void {
-    const { Quest } = window;
+    const { $, Quest } = window;
     const originalFn = Quest.render;
     Quest.render = function (...args) {
-        // The game creates the description during render; attach the reference link afterwards.
+        // The game creates the employer header and its optional icons during render.
         originalFn.apply(this, args);
-        const title = escapeHtml(language.getTranslation(206));
-        this.el
-            .find('.quest_description_container .strong')
-            .append(
-                `<a class="quest_calclink" style="float: right;" title="${title}" href="${config.website}/quests/quest/${this.id}" target="_blank"><img src="/images/items/yield/book_plain.png" alt="${title}" width="22"/></a>`,
-            );
+        const title = language.getTranslation(206);
+        const href = twCalcLink(`${config.website}/quests/quest/${this.id}`, 'quest-book');
+
+        // Center the padded book image on the same 16px row as the game's hourglass.
+        const book = $('<a class="quest_calclink" target="_blank"></a>')
+            .attr({ href, title })
+            .css({ float: 'right', display: 'flex', alignItems: 'center', height: 16 })
+            .append($('<img src="/images/items/yield/book_plain.png" width="20" height="20">').attr('alt', title));
+        this.el.find('.quest_description_container > .strong').append(book);
     };
 }
