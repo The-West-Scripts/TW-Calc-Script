@@ -8,8 +8,14 @@ export type UpdateWindow = TheWestWindow & {
     TWCalc_updaterCallback?: (response: UpdaterResponse) => void;
 };
 
+/**
+ * Poll every five seconds from script evaluation, independently of the app's 250 ms readiness poll.
+ * The first tick gives the normal four-second language fetch a head start. If game data is late,
+ * keep waiting for the request fields and jQuery, not Game.loaded, the menu or TW_Calc.
+ * Stop when another caller owns the check or after making one recovery attempt.
+ */
 export function scheduleUpdateFallback(window: Window): void {
-    // Give the normal language fetch (4s) time to finish without waiting on the app or menu.
+    // Read the live game globals on each tick because the page may still be loading.
     const game = window as UpdateWindow;
     const timer = setInterval(() => {
         // Normal startup or another injection may already own the check.
@@ -38,6 +44,12 @@ export function scheduleUpdateFallback(window: Window): void {
     }, 5000);
 }
 
+/**
+ * TWCalc_updaterCallback is both the JSONP entry point and the page's duplicate-request guard.
+ * Normal startup supplies a translated response handler. Recovery omits it and uses the same
+ * browser confirmation that handles a broken game dialog. Only a synchronous send failure
+ * releases the callback; the timer is not a retry loop for slow or failed network responses.
+ */
 export function checkForUpdates(
     window: UpdateWindow,
     installedVersion: string,

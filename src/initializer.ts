@@ -47,16 +47,25 @@ export class Initializer {
         @inject('window') public readonly window: TheWestWindow,
         @inject('tw2patch') public readonly patch: typeof tw2patch,
     ) {
+        // Resolving Initializer during bootstrap starts registration and patching synchronously.
         this.errorTracker.execute(() => {
             this.logger.log('initializing tw-calc...');
             const api = this.registerApi();
             this.patch(this.window);
+
+            // Language schedules this callback once, using a cached or hosted pack, or bundled
+            // English if the fetch times out. Recovery does not depend on this callback running.
             this.language.init(this.settings.get(SettingString.LanguagePack), () => {
+                // Only the game's scripts panel needs a successful API registration.
                 if (api) {
                     this.setGui(api);
                 }
+
+                // Normal startup can now use the player's translations for both UI and update prompts.
                 this.gui.init();
                 this.updater.init();
+
+                // Features start even when recovery has already handled the update check.
                 this.birthday.init();
                 this.nearestJobs.init();
                 this.duelBar.init();

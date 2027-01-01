@@ -3,7 +3,8 @@ import { container } from 'tsyringe';
 import { TheWestWindow } from './@types/the-west';
 
 export function isGameReady(window: Window): boolean {
-    // Configuration can finish before the character and the menu that hosts our buttons are ready.
+    // Game.loaded guarantees a version for registration, not a player ID for the updater
+    // or a menu for the buttons. Neither startup step retries if it runs too early.
     const { $, Game, Character } = window as Partial<TheWestWindow>;
     return (
         typeof $ === 'function' &&
@@ -35,7 +36,8 @@ export function inject<T>(
             return;
         }
 
-        // Publish the API only after bootstrap succeeds.
+        // Publish TW_Calc before the deferred language callback runs. The hosted pack
+        // calls TW_Calc.loadPack, so the API can exist before the UI or updater starts.
         (window as Window & { TW_Calc?: T }).TW_Calc = injectScript(bootstrapper, location);
     }, 250);
     return injectInterval;
