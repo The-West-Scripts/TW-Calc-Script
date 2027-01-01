@@ -106,7 +106,7 @@ export class CraftView {
         const { Crafting, $, west } = this.window;
 
         const difficultyTitle = Crafting.description.split('<br />');
-        const filters = $('<div style="align-items: center; display: flex; flex-direction: row;"></div>');
+        const filters = $('<div></div>').css({ display: 'flex', alignItems: 'center', gap: 4 });
 
         const craftableCheckbox = new west.gui.Checkbox('')
             .setValue(true)
@@ -118,8 +118,7 @@ export class CraftView {
             this.apply();
         });
 
-        filters.append(craftableCheckbox.getMainDiv());
-        filters.append('&nbsp;|&nbsp;');
+        filters.append(craftableCheckbox.getMainDiv().css('margin-right', 8));
 
         const difficultyFilters: Array<CraftingRecipeDifficulty | null> = [null, 'hard', 'middle', 'easy'];
         difficultyFilters.forEach((value, index) => {
@@ -182,57 +181,29 @@ export class CraftView {
     }
 
     getMainDiv(): JQuery {
-        const { $, west } = this.window;
-        const mainDiv = $(`<div id="TWCalcCraft_${this.profession}"></div>`);
-        const groupFrame = new west.gui.Groupframe();
-        const groupFrameContent = $(
-            '<div style="display: flex; justify-content: space-between; flex-direction: row; align-items: center;"></div>',
+        const { $ } = this.window;
+        const toolbar = $('<div></div>').css({ display: 'flex', alignItems: 'center', gap: 12 });
+        const ownProfession = this.isMyProfession();
+        toolbar.append(this.search.setWidth(ownProfession ? 170 : 529).getMainDiv());
+        if (ownProfession) {
+            this.progressBar.setMaxValue(this.craftService.maxProfessionSkill);
+            toolbar.append(this.progressBar.getMainDiv().css('flex', 1), this.getFiltersDiv());
+        }
+        toolbar.append(
+            $('<a target="_blank"></a>')
+                .attr({ href: `//tw-calc.net/craft/${this.profession}`, title: this.language.getTranslation(245) })
+                .css({ backgroundImage: `url(${twCalcIcon})`, width: 25, height: 25 }),
         );
 
-        this.progressBar.setMaxValue(this.craftService.maxProfessionSkill);
-
-        // Append a search input
-        this.search.setWidth(this.isMyProfession() ? 200 : 624);
-        groupFrameContent.append(this.search.getMainDiv());
-
-        if (this.isMyProfession()) {
-            const progressBar = this.progressBar.getMainDiv().css('width', 300);
-            groupFrameContent.append(progressBar);
-        }
-
-        if (this.isMyProfession()) {
-            groupFrameContent.append(this.getFiltersDiv());
-        }
-
-        groupFrame.appendToContentPane(groupFrameContent);
-        // Add top group frame
-        mainDiv.append(groupFrame.getMainDiv());
-
-        // Add collapse all button
+        // Keep both the headings and expanded rows aligned to the game's recipe texture.
+        this.scrollpane.getContentPane().css({ width: 563, margin: '0 auto' });
         this.scrollpane.appendContent(this.collapseAll);
-
-        // Add recipes to content
         this.scrollpane.appendContent(this.getRecipes());
         this.scrollpane.appendContent(this.noResults);
 
-        // Add a scrollpane
-        const scrollpaneDiv = $(this.scrollpane.getMainDiv()).css({ height: 293, 'text-align': 'center' });
-        mainDiv.append(scrollpaneDiv);
-
-        // TW-Calc.net redirect button
-        mainDiv.append(
-            $(
-                '<a href="//tw-calc.net/craft/' +
-                    this.profession +
-                    '" target="_blank" title="' +
-                    this.language.getTranslation(245) +
-                    '"><div style="background-position: 0 0; background-image: url(' +
-                    twCalcIcon +
-                    '); width: 25px; height: 25px; position: absolute; bottom: 0; left: 5px"></div></a>',
-            ),
-        );
-
-        return mainDiv;
+        return $(`<div id="TWCalcCraft_${this.profession}"></div>`)
+            .css({ display: 'grid', gridTemplateRows: 'auto 1fr', gap: 8, height: '100%' })
+            .append(toolbar, this.scrollpane.getMainDiv());
     }
 
     private startCraft(recipe: Recipe, amount: number): void {
@@ -295,15 +266,14 @@ export class CraftView {
 
     private getCollapseAllDiv(): JQuery {
         const { $ } = this.window;
-        const recipeTitle = $(
-            '<div id="recipe_title_" class="recipe_title" style="display: inline-block; text-align: left;"></div>',
-        );
+        const recipeTitle = $('<div class="recipe_title"></div>').css({ marginLeft: 0, marginBottom: 6 });
         const recipeTitleInner = $('<div class="recipe_title_inner"></div>');
         const collapseAll = $('<div class="recipe_collapse">+</div>');
 
-        recipeTitleInner.append('<div id="recipe_difficult_" class="recipe_difficult"></div>');
         recipeTitleInner.append(
-            '<div id="recipe_name" class="recipe_name">' + this.language.getTranslation(178) + '</div>',
+            collapseAll,
+            '<div class="recipe_difficult"></div>',
+            $('<div class="recipe_name"></div>').text(this.language.getTranslation(178)),
         );
 
         // Collapse all recipes
@@ -313,7 +283,7 @@ export class CraftView {
             collapseAll.text(collapse ? '-' : '+');
         });
 
-        return recipeTitle.append(collapseAll).append(recipeTitleInner);
+        return recipeTitle.append(recipeTitleInner);
     }
 
     private isMyProfession(): boolean {

@@ -1,5 +1,6 @@
 export interface TW2WindowOptions {
     reloadable: boolean;
+    fitContent: boolean;
     title: TW2WindowPlainText | TW2WindowTranslation;
     size: { width: number; height: number } | null;
     content: { marginTop: number; marginLeft: number; marginBottom: number; marginRight: number };

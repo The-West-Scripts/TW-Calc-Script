@@ -20,6 +20,8 @@ export class CraftWindow extends TW2Window<CraftWindowTab, CraftWindowTabInitOpt
     ) {
         super('TWCalcCraft', errorTracker, window, language, logger, {
             title: { type: 'translation', translation: 183 },
+            size: { width: 660, height: 471 },
+            fitContent: true,
         });
 
         for (let i = 1; i <= 4; i++) {

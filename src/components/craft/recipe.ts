@@ -40,11 +40,7 @@ export class Recipe {
         this.resources = this.getResources();
         this.craftingItem = new tw2widget.CraftingItem(ItemManager.get(this.item.craftitem));
         this.container = $('<div data-recipe-craft-item-id="' + this.item.craftitem + '"></div>');
-        this.title = $(
-            '<div class="recipe_title" data-name="' +
-                this.item.name +
-                '" data-recipe-id="" style="display: inline-block; text-align: left;"></div>',
-        );
+        this.title = $('<div class="recipe_title"></div>').attr('data-name', this.item.name).css('margin-left', 0);
         this.collapse = $('<div class="recipe_collapse">+</div>');
         this.collapse.on('click', () => this.setCollapsedToggle());
         this.difficulty = $('<div class="recipe_difficult hasMousePopup"></div>');
@@ -61,25 +57,43 @@ export class Recipe {
         titleInner.append(this.recipeName);
 
         titleInner.append(
-            $(
-                '<div class="recipe_colors" style="margin-top: 3px; color: white; font-size: 12px; font-family: monospace; ">' +
-                    '|&nbsp;<span style="color: rgb(196, 163, 103">' +
-                    this.item.min_level +
-                    '</span>/<span style="color: rgb(88, 185, 88)">' +
-                    this.getMidLevel() +
-                    '</span>/<span style="color: rgb(85, 205, 221)">' +
-                    this.item.max_level +
-                    '</span>',
-            ).attr('title', Crafting.description),
+            $('<div class="recipe_colors"></div>')
+                .css({
+                    display: 'grid',
+                    gridTemplateColumns: '1fr auto 1fr auto 1fr',
+                    alignItems: 'center',
+                    height: '100%',
+                    textAlign: 'center',
+                    color: 'white',
+                    font: '12px monospace',
+                })
+                .attr('title', Crafting.description)
+                .append(
+                    $('<span></span>').css('color', 'rgb(196, 163, 103)').text(this.item.min_level),
+                    '/',
+                    $('<span></span>').css('color', 'rgb(88, 185, 88)').text(this.getMidLevel()),
+                    '/',
+                    $('<span></span>').css('color', 'rgb(85, 205, 221)').text(this.item.max_level),
+                ),
         );
 
-        this.craftAmount = $('<div class="recipe_craft_amount"></div>');
-        this.craft = $('<div data-id="' + recipeId + '" class="recipe_craft" style="color: white"></div>');
+        this.craftAmount = $('<div class="recipe_craft_amount"></div>').css({
+            display: 'inline-flex',
+            alignItems: 'center',
+        });
+        this.craft = $(`<div data-id="${recipeId}" class="recipe_craft"></div>`).css({
+            color: 'white',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingTop: 0,
+            height: '100%',
+        });
         this.title.append(titleInner).append(this.craftAmount).append(this.craft);
 
-        this.content = $(
-            '<div class="recipe_content" style="margin-left: auto; margin-right: auto; display: none"></div>',
-        );
+        this.content = $('<div class="recipe_content"></div>')
+            .toggleClass('wide', this.resources.items.length > 6)
+            .css({ marginLeft: 0, width: '100%', display: 'none' });
 
         // Get title and content together
         this.container.append(this.title).append(this.content);
@@ -189,9 +203,11 @@ export class Recipe {
     getMainDiv(): JQuery {
         const { $, ItemPopup } = this.window;
         const craftItem = $('<div class="recipe_craftitem"></div>');
-        const resources = $(
-            '<div class="recipe_resources" style="overflow-x: auto; overflow-y: hidden; display: flex;"></div>',
-        );
+        const resources = $('<div class="recipe_resources"></div>').css({
+            display: 'flex',
+            flexWrap: 'wrap',
+            height: 'auto',
+        });
 
         // Add resource item widgets
         this.resources.widgets.forEach(widget => {
@@ -241,7 +257,7 @@ export class Recipe {
         // Add plus/minus field
         const plusMinusField = this.getPlusMinusField(isCraftable, maxCraftable);
         this.plusMinusField = plusMinusField;
-        this.craftAmount.empty().append(plusMinusField.getMainDiv());
+        this.craftAmount.empty().append(plusMinusField.getMainDiv().css('margin', 0));
 
         this.craft.empty();
         // Update crafting button

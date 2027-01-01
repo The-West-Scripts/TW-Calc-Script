@@ -29,7 +29,7 @@ export class WestCalcWindow extends TW2Window<WestCalcWindowTab> {
         settingsView: SettingsView,
     ) {
         // renamed from "TWCalc_window"
-        super('TWCalcWindow', errorTracker, window, language, logger, { title: 'The-West Calc' });
+        super('TWCalcWindow', errorTracker, window, language, logger, { title: 'The-West Calc', fitContent: true });
         // add views
         this.addView(notepadView);
         this.addView(importerView);
@@ -42,6 +42,8 @@ export class WestCalcWindow extends TW2Window<WestCalcWindowTab> {
 
     open(options?: Partial<TW2WindowOpenOptions<WestCalcWindowTab>>): void {
         super.open(options);
+        // The hosted importer replaces the tab contents with its own 680 x 360 frame.
+        this.getMainDiv().find('#tab_import').css('margin', 0);
     }
 
     openSettings(highlight?: SettingBoolean | SettingNumber): void {

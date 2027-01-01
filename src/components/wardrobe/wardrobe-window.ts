@@ -19,12 +19,7 @@ export class WardrobeWindow extends TW2Window<WardrobeWindowTab> {
         super('TWCalcWardrobe', errorTracker, window, language, logger, {
             title: { type: 'translation', translation: 170 },
             size: { width: 332, height: 402 },
-            content: {
-                marginTop: 12,
-                marginBottom: 12,
-                marginLeft: 4,
-                marginRight: 4,
-            },
+            fitContent: true,
         });
         this.addView(wardrobeView.getTW2WindowView());
         this.addView(ownCalcView.getTW2WindowView());

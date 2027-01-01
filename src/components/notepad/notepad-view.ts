@@ -86,17 +86,17 @@ export class NotepadView implements TW2WindowView<WestCalcWindowTab>, Component 
     getMainDiv(): JQuery {
         const { west, $ } = this.window;
 
-        const textarea = new west.gui.Textarea()
-            .setWidth(655)
-            .setHeight(280)
-            .setContent(this.storage.getString(StorageKey.notepad, ''));
+        const textarea = new west.gui.Textarea().setContent(this.storage.getString(StorageKey.notepad, ''));
+        const editor = textarea.getMainDiv().css({ display: 'flex', flex: 1, minHeight: 0 });
+        editor.find('.tw2gui_textarea_wrapper').css('flex', 1);
+        editor.find('textarea').css({ width: '100%', height: '100%' });
         // save while typing, the textarea is thrown away on a tab switch
-        textarea.getMainDiv().on(
+        editor.on(
             'input',
             this.errorTracker.catchErrors(() => this.storage.setString(StorageKey.notepad, textarea.getContent())),
         );
-        const leftActions = $('<div></div>');
-        const rightActions = $('<div></div>');
+        const leftActions = $('<div></div>').css({ display: 'flex', alignItems: 'center', gap: 4 });
+        const rightActions = leftActions.clone();
 
         leftActions.append(
             new west.gui.Button()
@@ -131,13 +131,12 @@ export class NotepadView implements TW2WindowView<WestCalcWindowTab>, Component 
                 .getMainDiv(),
         );
 
-        const actions = $(
-            '<div style="display: flex; flex-direction: row; justify-content: space-between; margin: 5px"></div>',
-        );
-        actions.append(leftActions);
-        actions.append(rightActions);
-
-        return $('<div></div>').append(actions).append(textarea.getMainDiv());
+        const actions = $('<div></div>')
+            .css({ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 })
+            .append(leftActions, rightActions);
+        return $('<div></div>')
+            .css({ display: 'flex', flexDirection: 'column', height: '100%', gap: 6 })
+            .append(actions, editor);
     }
 }
 

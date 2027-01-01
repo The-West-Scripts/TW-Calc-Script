@@ -15,6 +15,7 @@ import {
 
 const defaultOptions: MarkOptional<TW2WindowOptions, 'title'> = {
     reloadable: false,
+    fitContent: false,
     size: null,
     content: { marginLeft: 12, marginBottom: 12, marginTop: 12, marginRight: 12 },
 };
@@ -69,13 +70,17 @@ export class TW2Window<Tab extends string | number = string, TabInitOptions = un
             const tabTitle = getTitle(this.language, tab.title) || '';
 
             const { marginLeft, marginRight, marginTop, marginBottom } = this.options.content;
+            const pane = this.$(`<div id="tab_${tab.key}"></div>`).css({
+                display: 'none',
+                overflow: 'hidden',
+                margin: `${marginTop}px ${marginRight}px ${marginBottom}px ${marginLeft}px`,
+            });
+            if (this.options.fitContent) {
+                pane.css({ position: 'absolute', inset: 0 });
+            }
             this.tw2win
                 .addTab(tabTitle, tab.key.toString(), () => this.setTab(tab.key, 'tabSwitch'))
-                .appendToContentPane(
-                    this.window.$(
-                        `<div id="tab_${tab.key}" style="display: none; overflow: hidden; margin: ${marginTop}px ${marginLeft}px ${marginBottom}px ${marginRight}px"></div>`,
-                    ),
-                );
+                .appendToContentPane(pane);
         });
 
         // call destroy action when window is destroyed

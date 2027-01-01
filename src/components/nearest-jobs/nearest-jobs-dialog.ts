@@ -13,11 +13,34 @@ export class NearestJobsDialog {
 
     open(): void {
         this.logger.log('opening nearest jobs dialog...');
-        const dialogDiv = this.window.$(`<div></div>`);
-        const jobsDiv = this.window.$(`<div style="width: 615px; height: 325px"></div>`);
-        dialogDiv.append(jobsDiv);
+        const { $, west, JobList } = this.window;
+        const scrollPane = new west.gui.Scrollpane();
+        const jobs = scrollPane.getContentPane().css({ display: 'flex', flexWrap: 'wrap', gap: 4 });
+        JobList.getSortedJobs('id').forEach(job => {
+            const jobDiv = $('<div class="job tw-calc-job"></div>')
+                .css({ position: 'relative', opacity: this.nearestJobs.isInJobList(job.id) ? 1 : 0.5 })
+                .attr('title', this.nearestJobs.getJobPopup(job.id))
+                .attr('data-job-id', job.id)
+                .on('click', () => this.add(job.id, jobDiv))
+                .append($('<img class="job_icon">').attr({ alt: job.name, src: `/images/jobs/${job.shortname}.png` }));
+            jobs.append(jobDiv);
+        });
 
-        new this.window.west.gui.Dialog(this.language.getTranslation(152), dialogDiv)
+        // Eleven native 54px tiles per row, with room for the scrollbar.
+        const width = 654;
+        const search = new west.gui.Textfield()
+            .setId('TWCalc_NearestJobDialog_Search')
+            .setWidth(width - 20)
+            .setPlaceholder(this.language.getTranslation(151));
+        search.getMainDiv().on('input', () => {
+            this.search(jobs, search.getValue());
+            scrollPane.scrollToTop();
+        });
+        const content = $('<div></div>')
+            .css({ display: 'grid', gap: 8 })
+            .append(search.getMainDiv(), $(scrollPane.getMainDiv()).height(344));
+        const dialog = new west.gui.Dialog(this.language.getTranslation(152), content)
+            .setWidth(width)
             .addButton(this.language.getTranslation(149), () => {
                 // show reset confirm dialog
                 new this.window.west.gui.Dialog(this.language.getTranslation(148), this.language.getTranslation(146))
@@ -25,40 +48,12 @@ export class NearestJobsDialog {
                     .addButton(this.language.getTranslation(92), () => undefined)
                     .show();
             })
-            .addButton(this.language.getTranslation(147), () => undefined)
-            .show();
-
-        const scrollPane = new this.window.west.gui.Scrollpane();
-
-        this.window.JobList.getSortedJobs('id').forEach(job => {
-            const inList = this.nearestJobs.isInJobList(job.id);
-            const jobDiv = this.window.$(
-                `<div class="job tw-calc-job" style="position: relative !important; display: inline-block !important; opacity: ${
-                    inList ? 1 : 0.5
-                }"></div>`,
-            );
-            jobDiv.attr('title', this.nearestJobs.getJobPopup(job.id));
-            jobDiv.attr('data-job-id', job.id);
-            jobDiv.on('click', () => this.add(job.id, jobDiv));
-            jobDiv.append(`<img alt="${job.name}" src="/images/jobs/${job.shortname}.png" class="job_icon" /></div>`);
-
-            scrollPane.appendContent(jobDiv);
-        });
-
-        jobsDiv.append(scrollPane.getMainDiv());
-
-        const textField = new this.window.west.gui.Textfield()
-            .setId('TWCalc_NearestJobDialog_Search')
-            .setWidth(600)
-            .setPlaceholder(this.language.getTranslation(151))
-            .getMainDiv();
-
-        $(dialogDiv).append($(`<div style="margin: 4px 0"></div>`).append(textField));
-
-        $(textField).on('keyup', el => {
-            const query = ((el.target && $(el.target).val()) || '').toString();
-            this.search(jobsDiv, query);
-        });
+            .addButton(this.language.getTranslation(147));
+        dialog.divMain.find('.tw2gui_dialog_content').css('padding-bottom', 12);
+        dialog.divMain
+            .find('.tw2gui_dialog_actions')
+            .css({ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap' });
+        dialog.show();
     }
 
     private add(jobId: number, el: JQuery): void {

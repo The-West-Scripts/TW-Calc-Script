@@ -141,6 +141,15 @@ export namespace tw2gui {
         new (): Button;
     }
 
+    export interface Icon {
+        getMainDiv(): JQuery;
+    }
+
+    export interface Iconbutton {
+        setTitle(title: string): Iconbutton;
+        getMainDiv(): HTMLElement;
+    }
+
     export interface UserMessage {
         show(): void;
     }
@@ -256,6 +265,8 @@ export interface WestGui {
     Combobox: tw2gui.ComboboxConstructor;
     Checkbox: tw2gui.CheckboxConstructor;
     Button: tw2gui.ButtonConstructor;
+    Icon: new (name: string) => tw2gui.Icon;
+    Iconbutton: new (icon: tw2gui.Icon, onclick?: () => void) => tw2gui.Iconbutton;
     Scrollpane: tw2gui.ScrollpaneConstructor;
     Textfield: tw2gui.TextfieldConstructor;
     Selectbox: tw2gui.SelectboxConstructor;
@@ -648,6 +659,7 @@ export type SkillKey =
 export interface Skill<T extends SkillKey> {
     name: T;
     getPointsWithBonus(): number;
+    getSkillImage(): JQuery;
     getSkillPMBox(
         id: string,
         guiStorageObj: any,

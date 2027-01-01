@@ -16,7 +16,7 @@ export interface BattleCalcInput {
     };
 }
 
-interface BattleCalcOutput {
+export interface BattleCalcOutput {
     attack: {
         hit: number;
         dodge: number;

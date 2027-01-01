@@ -22,9 +22,9 @@ export class TombolaView {
     ) {
         const { west, $ } = this.window;
         this.actions = $('<div></div>');
-        this.tombolaName = $('<div style="font-size: 18px;"></div>');
+        this.tombolaName = $('<h4></h4>');
         this.navigation = $(
-            '<div style="display: flex; justify-content: space-between; align-items: center; margin: 6px 6px 12px 6px"></div>',
+            '<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px"></div>',
         );
         this.navigation.append(this.actions).append(this.tombolaName);
         this.scrollpane = new west.gui.Scrollpane();
@@ -52,7 +52,7 @@ export class TombolaView {
             tombolaList.sort((a, b) => Number(a.year || 0) - Number(b.year || 0));
             const combobox = new west.gui.Combobox<number>('TW_Calc_Tombola_list')
                 .addListener(value => this.apply(tombolaInfo, value))
-                .setWidth(250);
+                .setWidth(185);
             tombolaList.forEach(tombola => {
                 // only if user has tombola
                 const tombolaName = getTombolaHeader(this.tombolaExporter, tombola);
@@ -81,8 +81,10 @@ export class TombolaView {
 
     getMainDiv(): JQuery {
         const { $ } = this.window;
-        const scrollpane = $('<div style="height: 308px"></div>').append(this.scrollpane.getMainDiv());
-        return $('<div></div>').append(this.navigation).append(scrollpane);
+        const scrollpane = $(this.scrollpane.getMainDiv()).css({ flex: 1, minHeight: 0 });
+        return $('<div></div>')
+            .css({ display: 'flex', flexDirection: 'column', height: '100%', gap: 12 })
+            .append(this.navigation, scrollpane);
     }
 
     private apply(allTombolaInfo: AllTombolaInfo, tombolaId: number): void {
@@ -106,18 +108,12 @@ export class TombolaView {
 
     private getContent(tombolaInfo: TombolaInfo, tombola: Tombola): JQuery {
         const { $ } = this.window;
-        const content = $('<div style="overflow: auto;"></div>');
+        const content = $('<div></div>').css({ display: 'grid', gap: 10 });
         const { spins, levels } = tombola;
 
         if (tombolaInfo.type === 'valentine') {
             content.append(
-                '<span style="font-size: 15px; text-align: right; margin-left: 20px; font-weight: bold">' +
-                    this.language.getTranslation(248) +
-                    ': ' +
-                    spins.free +
-                    ' / ' +
-                    spins.total +
-                    '</span>',
+                '<b>' + this.language.getTranslation(248) + ': ' + spins.free + ' / ' + spins.total + '</b>',
             );
         }
         // TODO: spins for other tombola
@@ -158,11 +154,17 @@ function getContainer(window: TheWestWindow, level: number): JQuery {
             bg = 'rgba(255, 0, 0, 0.4)';
             break;
     }
-    return window.$(
-        '<div style="background:' +
-            bg +
-            '; float: left; width: 613px; margin: 10px; padding: 10px; border: 3px solid #a49e97; border-radius: 8px; box-shadow: 0 0 20px inset; opacity: 0.9; left: 0; right: 0; top: 0; bottom: 0;"></div>',
-    );
+    return window.$('<div></div>').css({
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: 4,
+        padding: 8,
+        background: bg,
+        border: '3px solid #a49e97',
+        borderRadius: 8,
+        boxShadow: '0 0 20px inset',
+        opacity: 0.9,
+    });
 }
 
 function getTombolaHeader(tombolaExporter: TombolaExporter, tombolaInfo: TombolaInfo): string {

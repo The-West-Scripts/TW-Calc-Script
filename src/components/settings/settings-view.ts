@@ -1,6 +1,7 @@
 import { Config } from '../config/config';
 import { DuelBarPosition } from '../duel-bar/duel-bar.types';
 import { ErrorTracker } from '../error-tracker/error-tracker';
+import { getCheckboxRow } from '../tw2-window/checkbox-row';
 import { inject, singleton } from 'tsyringe';
 import { isBooleanSetting, isNumberSetting, Settings } from './settings';
 import { Language } from '../language/language';
@@ -47,7 +48,8 @@ export class SettingsView implements TW2WindowView<WestCalcWindowTab> {
         const { west, $ } = this.window;
         const elements: Array<SettingController> = [];
         const settings = this.getOptions();
-        const mainDiv = $('<div></div>');
+        const options = $('<div></div>').css({ display: 'grid', gap: 6 });
+        const positions = $('<div></div>').css({ display: 'grid', gap: 6, marginTop: 4 });
 
         if (!settings) {
             throw new Error('Setting component was not initialized!');
@@ -56,7 +58,7 @@ export class SettingsView implements TW2WindowView<WestCalcWindowTab> {
         settings.forEach(appearance => {
             if (isBooleanSetting(appearance)) {
                 const { translation, name } = appearance;
-                const checkbox = new west.gui.Checkbox(translation)
+                const checkbox = new west.gui.Checkbox('')
                     .setId(`TWCalc_${name}`)
                     .setSelected(this.settings.get(name))
                     .setCallback(() => {
@@ -64,12 +66,10 @@ export class SettingsView implements TW2WindowView<WestCalcWindowTab> {
                     });
 
                 elements.push({ ...appearance, controller: checkbox });
-                mainDiv.append(
-                    $(`<div style="margin: 3px 0" id="TWCalc_Settings_${name}"></div>`).append(checkbox.getMainDiv()),
-                );
+                options.append(getCheckboxRow($, checkbox, translation).attr('id', `TWCalc_Settings_${name}`));
             } else if (isNumberSetting(appearance)) {
                 const { behaviour, translation, name } = appearance;
-                const combobox = new west.gui.Combobox<number>(`TWCalc_${name}`);
+                const combobox = new west.gui.Combobox<number>(`TWCalc_${name}`).setWidth(185);
 
                 behaviour.options.forEach(option => {
                     combobox.addItem(option.value, option.translation);
@@ -82,20 +82,16 @@ export class SettingsView implements TW2WindowView<WestCalcWindowTab> {
 
                 elements.push({ ...appearance, controller: combobox });
 
-                const row = $(`<div style="margin: 2px 0" id="TWCalc_Settings_${name}"></div>`);
-                row.append(`<span>${translation}&nbsp;&nbsp;</span>`);
-                row.append(combobox.getMainDiv());
-
-                mainDiv.append(row);
+                positions.append(
+                    $(`<div id="TWCalc_Settings_${name}"></div>`)
+                        .css({ display: 'flex', flexDirection: 'column', gap: 4 })
+                        .append($('<b></b>').text(translation), combobox.getMainDiv()),
+                );
             }
         });
 
-        $(mainDiv)
-            .append(
-                `<p style="text-align: right; margin-bottom: 5px">${this.language.getTranslation(218)}<b> (F5)</b></p>`,
-            )
-            .append('<hr>')
-            .append('</br>')
+        const actions = $('<div></div>')
+            .css({ display: 'flex', flexWrap: 'wrap', gap: 6 })
             .append(
                 new west.gui.Button()
                     .setCaption(this.language.getTranslation(152))
@@ -113,16 +109,21 @@ export class SettingsView implements TW2WindowView<WestCalcWindowTab> {
                     .setCaption(this.language.getTranslation(239))
                     .click(() => this.errorTracker.open())
                     .getMainDiv(),
-            )
-            .append(
-                `</br><div style="margin-top: 8px;">${this.language.getTranslation(
-                    250,
-                )} <b>${this.language.getTranslator()}</b>. ${this.language.getTranslation(251)}: <b>v${
-                    this.config.version
-                }</b></div>`,
             );
 
-        return mainDiv;
+        const controls = $('<div></div>')
+            .css({ display: 'grid', gridTemplateColumns: '1fr 218px', gap: 16, alignItems: 'start' })
+            .append(options, positions);
+        const mainDiv = $('<div></div>')
+            .css({ display: 'grid', gap: 16, padding: 8 })
+            .append(
+                controls,
+                `<div>${this.language.getTranslation(218)}<b> (F5)</b></div>`,
+                '<hr>',
+                actions,
+                `<div>${this.language.getTranslation(250)} <b>${this.language.getTranslator()}</b>. ${this.language.getTranslation(251)}: <b>v${this.config.version}</b></div>`,
+            );
+        return $(new west.gui.Scrollpane().appendContent(mainDiv).getMainDiv());
     }
 
     private getOptions(): Array<SettingAppearance> {
