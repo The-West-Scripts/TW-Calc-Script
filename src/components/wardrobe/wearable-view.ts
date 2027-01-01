@@ -1,9 +1,10 @@
 import { ErrorTracker } from '../error-tracker/error-tracker';
 import { escapeHtml } from '../../utils/escape-html';
 import { formatTranslation, Language } from '../language/language';
+import { getIconButton } from '../tw2-window/icon-button';
 import { TheWestWindow } from '../../@types/the-west';
 import { TW2WindowFactoryView } from '../tw2-window/tw2-window.types';
-import { WearableConfig, WearableViewConfig } from './wearable-view.types';
+import { Wearable, WearableConfig, WearableViewConfig } from './wearable-view.types';
 import ClickEvent = JQuery.ClickEvent;
 import { CatchErrors } from '../error-tracker/catch-errors';
 import { Logger } from '../logger/logger';
@@ -46,6 +47,26 @@ export class WearableView implements TW2WindowFactoryView {
     @CatchErrors('WearableView.add()')
     private add() {
         this.config.add(id => this.show(id));
+    }
+
+    @CatchErrors('WearableView.rename')
+    private rename({ id, name }: Wearable): void {
+        // Save against the set that opened the dialog, not its position in the list.
+        const dialog = new this.window.west.gui.TextInputDialog(
+            this.language.getTranslation(272),
+            this.language.getTranslation(166),
+        )
+            .addButton(this.language.getTranslation(36), value => {
+                this.errorTracker.execute(() => {
+                    this.config.rename(id, value.trim());
+                    this.show(id);
+                });
+            })
+            .addButton(this.language.getTranslation(92))
+            .show();
+
+        // Preselect the stored name, not the translated fallback for an unnamed set.
+        dialog.getMainDiv().find('input').val(name).trigger('select');
     }
 
     @CatchErrors('WearableView.remove()')
@@ -169,9 +190,7 @@ export class WearableView implements TW2WindowFactoryView {
                 gap: '2px 4px',
             });
             wearableDOM.itemsDOM.forEach(itemDOM => items.append(itemDOM));
-            this.container
-                .empty()
-                .append(this.getHeader(getViewName(this.language, wearableConfig.name), actions), items);
+            this.container.empty().append(this.getHeader(wearableConfig, actions), items);
 
             // add wear all button
             if (Premium.hasBonus('automation')) {
@@ -215,23 +234,31 @@ export class WearableView implements TW2WindowFactoryView {
         }
     }
 
-    private getHeader(name: string, actions: JQuery): JQuery {
-        const { $, west } = this.window;
+    private getHeader(set: Wearable, actions: JQuery): JQuery {
+        // Only the list button and name open the picker, not the Add button between them.
+        const { $ } = this.window;
+        const selectSet = (event: ClickEvent) => this.bindSelectBox(event);
+        const list = getIconButton(this.window, 'bookshelf', this.language.getTranslation(271)).on('click', selectSet);
+        const name = getViewName(this.language, set.name);
         const caption = $('<h4></h4>')
-            .css({ overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' })
-            .text(name);
-        const selector = $('<div></div>')
-            .css({ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0, flex: 1, cursor: 'pointer' })
+            .css({ overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis', cursor: 'pointer' })
             .attr('title', escapeHtml(name))
-            .append(caption, new west.gui.Icon('arrowdown').getMainDiv())
-            .on('click', e => this.bindSelectBox(e));
+            .text(name)
+            .on('click', selectSet);
+
+        // Let long names truncate without shrinking the buttons on either side.
+        const title = $('<div></div>').css({ display: 'flex', marginLeft: 4, minWidth: 0, flex: 1 }).append(caption);
+
+        // Group Own Calc's skill viewer with the edit and remove buttons on the right.
         return $('<div></div>')
-            .css({ display: 'flex', alignItems: 'center', gap: 4, width: '100%' })
+            .css({ display: 'flex', alignItems: 'center', width: '100%' })
             .append(
-                selector,
+                list,
+                getIconButton(this.window, 'plus', this.language.getTranslation(161), () => this.add()),
+                title,
                 actions.children(),
-                getWearableAction(this.window, 'plus', this.language.getTranslation(161), () => this.add()),
-                getWearableAction(this.window, 'delete', this.language.getTranslation(171), () => this.remove()),
+                getIconButton(this.window, 'gear', this.language.getTranslation(272), () => this.rename(set)),
+                getIconButton(this.window, 'delete', this.language.getTranslation(171), () => this.remove()),
             );
     }
 
@@ -246,9 +273,7 @@ export function getViewName(language: Language, name?: string): string {
     return name || language.getTranslation(249);
 }
 
-export function getWearableAction(window: TheWestWindow, icon: string, title: string, onClick: () => void): JQuery {
-    const { Icon, Iconbutton } = window.west.gui;
-    const button = new Iconbutton(new Icon(icon), onClick).setTitle(title);
-    // The game sizes the wrapper to its 16px icon, but the button caps are 36px tall.
-    return window.$(button.getMainDiv()).css({ height: 36, margin: 0 });
+export function renameSet<T extends Wearable>(sets: T[], id: number, name: string): T[] {
+    // Keep each tab's stored items or skill weights, not the calculated equipment shown in the view.
+    return sets.map(set => (set.id === id ? { ...set, name } : set));
 }

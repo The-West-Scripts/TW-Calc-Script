@@ -18,7 +18,8 @@ export class WardrobeWindow extends TW2Window<WardrobeWindowTab> {
     ) {
         super('TWCalcWardrobe', errorTracker, window, language, logger, {
             title: { type: 'translation', translation: 170 },
-            size: { width: 332, height: 402 },
+            // Fit two rows of five 61px inventory tiles between the header and Equip All.
+            size: { width: 398, height: 340 },
             fitContent: true,
         });
         this.addView(wardrobeView.getTW2WindowView());

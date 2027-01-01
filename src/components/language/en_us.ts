@@ -38,7 +38,7 @@ export default {
     lang_33: 'Fort battle defense',
     // Notepad button and title of the confirmation dialog for clearing all notes.
     lang_35: 'Delete',
-    // Button to save the notepad contents or a custom wardrobe set.
+    // Button to save the notepad contents, a custom wardrobe set or a renamed set.
     lang_36: 'Save',
     // Notepad button that opens the alarm note dialog after checking the date and time.
     lang_37: 'Set alarm',
@@ -90,7 +90,7 @@ export default {
     lang_88: 'Saved',
     // Notification after confirming deletion of the notepad contents.
     lang_89: 'Notes deleted',
-    // Cancels alarm setup, custom set creation, or a job list reset without saving.
+    // Cancels alarm setup, set creation or renaming, or a job list reset without saving.
     lang_92: 'Cancel',
     // Title above the optional note field when setting an alarm in Notepad.
     lang_93: 'Alarm note (optional)',
@@ -132,7 +132,7 @@ export default {
     lang_148: 'Reset job list',
     // Button that opens the job reset dialog and confirms the reset inside it.
     lang_149: 'Reset',
-    // Job bar plus icon tooltip and first item in the right-hand job list menu.
+    // Job bar settings tooltip and first item in the right-hand job list menu.
     lang_150: 'Add or remove jobs',
     // Placeholder in the job list filter, which searches by job name.
     lang_151: 'Search for a job',
@@ -154,7 +154,7 @@ export default {
     lang_164: 'Save your current equipment as a new set.',
     // Shared notification after adding or removing a set or importing settings.
     lang_165: 'Success',
-    // Wardrobe > New equipment set: placeholder in the name field below the description.
+    // Placeholder for a new outfit and field label when renaming a set on either wardrobe tab.
     lang_166: 'Set name',
     // Wardrobe tooltip for the read-only list of skills used to select equipment.
     lang_169: 'View skills for this set',
@@ -194,9 +194,9 @@ export default {
     lang_187: 'Bottom',
     // Job bar position that uses a menu icon instead of a horizontal bar.
     lang_188: 'Right panel',
-    // Hidden position for either bar. Also precedes lang_247 in the duel bar tooltip.
+    // Hidden position for either bar.
     lang_189: 'Hide',
-    // Settings label for the dropdown controlling where nearby duel opponents appear.
+    // Duel bar settings tooltip and label for the dropdown controlling where nearby duel opponents appear.
     lang_191: 'Duel bar position',
     // Quest toolbox tooltip and image alternative for opening the required item's recipe.
     lang_192: 'Show the crafting recipe',
@@ -305,8 +305,6 @@ export default {
     lang_245: 'View this profession on TW-Calc.net',
     // Verb before a player's name and travel time in the duel bar tooltip.
     lang_246: 'Duel',
-    // Follows lang_189 in the "Hide duel bar" tooltip. The icon opens the bar's position setting.
-    lang_247: 'duel bar',
     // Valentine's Day tombola label before the free spin count and total spin count.
     lang_248: 'Free spins',
     // Fallback in the wardrobe header, set list, and removal dialog when a name is blank.
@@ -354,4 +352,8 @@ export default {
     lang_269: 'Language pack',
     // First option in the language selector. Follow the game language when available.
     lang_270: 'Automatic (game language)',
+    // Button to the left of the set name on both wardrobe tabs. Opens the saved set list.
+    lang_271: 'Select an equipment set',
+    // Button to the right of the set name on both wardrobe tabs and title of the rename dialog.
+    lang_272: 'Rename equipment set',
 };

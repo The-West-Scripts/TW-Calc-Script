@@ -3,11 +3,31 @@ import { ErrorTracker } from '../error-tracker/error-tracker';
 import { Language } from '../language/language';
 import { Logger } from '../logger/logger';
 import { Mock } from 'ts-mocks';
+import { renameSet, WearableView } from './wearable-view';
 import { TheWestWindow } from '../../@types/the-west';
-import { WearableView } from './wearable-view';
 import { WearableViewConfig } from './wearable-view.types';
 
 describe('WearableView', () => {
+    it('renames by ID without replacing saved items or skill weights, even for duplicate names', () => {
+        // assemble
+        const outfits = [
+            { id: 8, name: 'Battle', items: [21, 34] },
+            { id: 0, name: 'Battle', items: [55] },
+        ];
+        const skills = [{ id: 0, name: 'Battle', config: { aim: 5, dodge: 2 } }];
+
+        // act
+        const renamedOutfits = renameSet(outfits, 0, 'Defense');
+        const renamedSkills = renameSet(skills, 0, 'Attack');
+
+        // assert
+        expect(renamedOutfits).toEqual([
+            { id: 8, name: 'Battle', items: [21, 34] },
+            { id: 0, name: 'Defense', items: [55] },
+        ]);
+        expect(renamedSkills).toEqual([{ id: 0, name: 'Attack', config: { aim: 5, dodge: 2 } }]);
+    });
+
     it('shows the missing set ID where the translation places it', () => {
         const MessageError = jasmine.createSpy('MessageError').and.returnValue({ show: () => undefined });
         const view = new WearableView(
