@@ -102,8 +102,8 @@ export class NearestJobsBar {
         });
         scrollPane.appendContent(slot.append(editJobs));
 
-        // Nine jobs and Settings fit on one row. The tenth job pushes Settings onto the next row.
-        const maxTilesPerRow = 10;
+        // Eight jobs and Settings fit on one row. The ninth job pushes Settings onto the next row.
+        const maxTilesPerRow = 9;
         const content = scrollPane.getContentPane();
         const tileCount = content.children().length;
         const rowWidth = Math.min(tileCount, maxTilesPerRow) * tileSize;
