@@ -130,7 +130,6 @@ export class NotepadView implements TW2WindowView<WestCalcWindowTab>, Component 
                 .click(() => this.setAlarmClock(alarmClockDateInput, alarmClockTimeInput))
                 .getMainDiv(),
         );
-        // TODO: remove removed translation id 122 from translations (as note from alarm clock was removed)
 
         const actions = $(
             '<div style="display: flex; flex-direction: row; justify-content: space-between; margin: 5px"></div>',

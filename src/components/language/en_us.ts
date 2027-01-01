@@ -1,9 +1,5 @@
-// Legacy entries have no caller in the current userscript. Their IDs are reserved in hosted packs.
+// Hosted packs share these IDs. Append new entries; never renumber keys or fill gaps.
 export default {
-    // Legacy: negative answer in a yes/no choice.
-    lang_0: 'No',
-    // Legacy: affirmative answer in a yes/no choice.
-    lang_1: 'Yes',
     // Battle Calc checkbox: include the premium character bonus in the calculation.
     lang_2: 'Apply premium bonus',
     // Link from the game's installed scripts panel to TW-Calc settings.
@@ -14,16 +10,12 @@ export default {
     lang_5: 'Leadership',
     // Battle Calc input for the Hiding skill.
     lang_6: 'Hiding',
-    // Legacy: character skill name, not the energy bar.
-    lang_7: 'Stamina',
     // Battle Calc input for the Dodging skill, distinct from the defense result.
     lang_8: 'Dodging',
     // Battle Calc input for the Aiming skill, distinct from the attack result.
     lang_9: 'Aiming',
     // Attack bonus input and hit value for both sides of a fort battle.
     lang_14: 'Attack',
-    // Legacy: defense label. The battle views now use lang_51.
-    lang_15: 'Defense',
     // Battle Calc selector for ground, flag, tower, or wall positions.
     lang_18: 'Map position',
     // Battle Calc checkbox: apply the tower bonus for the selected character class.
@@ -32,8 +24,6 @@ export default {
     lang_21: 'Ground',
     // Battle position option followed by a tower level from 0 to 5.
     lang_22: 'Tower level',
-    // Legacy: Battle Calc button, before results updated automatically.
-    lang_27: 'Calculate',
     // Total health result in Battle Calc and My Character, followed by a number and lang_252.
     lang_28: 'Health',
     // Battle Calc skill input, not the calculated health total.
@@ -46,8 +36,6 @@ export default {
     lang_32: 'Character',
     // Heading for the defender's stats in Battle Calc and My Character.
     lang_33: 'Defending a fort',
-    // Legacy: heading for miscellaneous options.
-    lang_34: 'Other',
     // Notepad button and title of the confirmation dialog for clearing all notes.
     lang_35: 'Delete',
     // Button to save the notepad contents or a custom wardrobe set.
@@ -64,26 +52,10 @@ export default {
     lang_41: 'Soldier',
     // Worker option in the Battle Calc class selector.
     lang_42: 'Worker',
-    // Legacy: name column in the duel list and player name in exported battle stats.
-    lang_43: 'Player name',
-    // Legacy: server name in the BBCode export of battle stats.
-    lang_44: 'Game world',
-    // Legacy: character level in the player summary and BBCode export.
-    lang_45: 'Player level',
-    // Battle Calc label above the class selector, from Greenhorn to Worker.
+    // Battle Calc label above the class selector within the Character section.
     lang_46: 'Character class',
-    // Legacy: health total in exported battle stats.
-    lang_49: 'Health',
-    // Legacy: hit value in the attack and defense sections of exported battle stats.
-    lang_50: 'Attack',
     // Defense bonus input and dodge value for both sides of a fort battle.
     lang_51: 'Defense',
-    // Legacy: server name displayed in the character summary.
-    lang_52: 'Game world',
-    // Legacy: separate health label, not the current skill input or battle result.
-    lang_61: 'Health',
-    // Legacy: button that opened the alarm sound settings.
-    lang_62: 'Alarm clock settings',
     // Duel Calc heading above the minimum and maximum levels of eligible opponents.
     lang_63: 'Eligible opponents',
     // Duel Calc heading above the victory and defeat estimates.
@@ -100,8 +72,6 @@ export default {
     lang_70: "Opponent's dueling level",
     // Percentage input beside the motivation icon in Duel Calc.
     lang_71: 'Duel motivation',
-    // Legacy: tooltip prefix before an example alarm date and time.
-    lang_72: 'Example date format:',
     // Update prompt shared by the in-game dialog and the browser's plain-text confirmation.
     lang_77: 'A new version of TW-Calc is available. Download it now?',
     // Title of the in-game update dialog.
@@ -124,22 +94,14 @@ export default {
     lang_88: 'Saved',
     // Notification after confirming deletion of the notepad contents.
     lang_89: 'Notes deleted',
-    // Legacy: validation error for the free-form alarm date and time field.
-    lang_90: 'Could not set the alarm. Check the date and time format.',
-    // Legacy: confirmation for the free-form alarm input. The current dialog uses lang_96.
-    lang_91: 'Alarm set',
-    // Dismisses the alarm, custom set, or job reset dialog without applying changes.
+    // Cancels alarm setup, custom set creation, or a job list reset without saving.
     lang_92: 'Cancel',
     // Title above the optional note field when setting an alarm in Notepad.
     lang_93: 'Alarm note (optional)',
     // Alternative text for the clock icon beside the Notepad date field.
     lang_94: 'Alarm clock',
-    // Legacy: instructions for the custom alarm sound URL field.
-    lang_95: 'Enter the URL of your alarm sound. Example: https://tw-calc.net/script/budik.mp3',
     // Notification after the alarm date, time, and note have been saved.
     lang_96: 'Alarm set',
-    // Legacy: list of example sound names in the alarm settings.
-    lang_97: 'Alarm sounds: Alarm1, Alarm2',
     // Health bar tooltip label before the current and maximum health values.
     lang_98: 'Health points',
     // Energy bar tooltip before the remaining recovery time. The view adds a colon.
@@ -168,24 +130,8 @@ export default {
     lang_111: 'New version',
     // Heading above the update notes. The dialog adds the question mark.
     lang_112: "What's new",
-    // Legacy: button and dialog title for editing the list of duel opponents.
-    lang_113: 'Edit',
-    // Legacy: tooltip for the opponent's dueling level column.
-    lang_114: 'Dueling level',
-    // Legacy: column indicating whether the player could challenge an opponent.
-    lang_115: 'Available to duel',
-    // Legacy: duel list column showing travel time to the opponent.
-    lang_116: 'Distance',
-    // Legacy: tooltip for the icon that centered the map on an opponent.
-    lang_117: 'Center map',
-    // Legacy: duel list column for the opponent's town.
-    lang_118: 'Town',
-    // Legacy: label for the note attached to an alarm in the old Notepad layout.
-    lang_122: 'Note',
     // Notepad deletion confirmation only; other languages explicitly mention notes.
     lang_123: 'Delete all your notes?',
-    // Legacy: empty state for the saved opponent list.
-    lang_124: 'Currently empty',
     // Battle Calc bonus input and resistance result for attackers and defenders.
     lang_140: 'Resistance',
     // Damage bonus input and calculated damage in Battle Calc and My Character.
@@ -208,12 +154,8 @@ export default {
     lang_152: 'Job list',
     // Settings checkbox that redirects the game's crafting button to TW-Calc.
     lang_153: 'Open TW-Calc crafting from the game menu',
-    // Legacy: duel list button that opened the game's duel window.
-    lang_154: 'Open the duel window',
     // Placeholder for the name of a set based on selected skills.
     lang_157: 'Set name',
-    // Legacy: progress message while importing data.
-    lang_159: 'Importing...',
     // Wardrobe tab that picks equipment based on the player's chosen skills.
     lang_160: 'Sets by skill',
     // Add icon tooltip in both wardrobe tabs and title when saving worn equipment.
@@ -228,8 +170,6 @@ export default {
     lang_165: 'Success',
     // Placeholder for the name of a set made from currently worn items.
     lang_166: 'Set name',
-    // Legacy: wardrobe tab for job-specific equipment.
-    lang_167: 'Job',
     // Wardrobe tooltip for the read-only list of skills used to select equipment.
     lang_169: 'View skills for this set',
     // Wardrobe window title, saved outfits tab, set menu header, and game menu tooltip.
@@ -238,8 +178,6 @@ export default {
     lang_171: 'Remove this set',
     // Title above the skill selectors and name field for a new custom set.
     lang_172: 'Choose skills for the new set',
-    // Legacy: title for the tombola analysis view. The current tab uses lang_213.
-    lang_173: 'Tombola analyzer',
     // Tombola event name for the fair, normally listed without a year.
     lang_174: 'Travelling Fair',
     // Settings checkbox that adds the wardrobe icon to the game menu.
@@ -272,8 +210,6 @@ export default {
     lang_188: 'Right panel',
     // Hidden position for either bar. Also precedes lang_247 in the duel bar tooltip.
     lang_189: 'Hide',
-    // Legacy: counterpart of the option to include premium bonuses.
-    lang_190: 'Without premium',
     // Settings label for the dropdown controlling where nearby duel opponents appear.
     lang_191: 'Duel bar position',
     // Quest toolbox tooltip and image alternative for opening the required item's recipe.
@@ -306,7 +242,7 @@ export default {
     lang_205: 'Show the quest giver on the map',
     // Book icon tooltip and alternative text for the external quest page.
     lang_206: 'View this quest on TW-Calc.net',
-    // Premium wardrobe button that puts on every available item in the selected set.
+    // Wardrobe button for players with premium automation; equips the selected set.
     lang_207: 'Equip all',
     // Wardrobe prompt when no set is selected, including just after removing one.
     lang_208: 'Create a set or select one from the menu.',
@@ -326,8 +262,6 @@ export default {
     lang_215: 'Duel Calc',
     // Main window tab for configuring TW-Calc, distinct from the link in lang_3.
     lang_216: 'Settings',
-    // Legacy: label beside the copyable forum markup for character battle stats.
-    lang_217: 'BBCode',
     // Settings reminder above the action buttons. The view appends the F5 shortcut.
     lang_218: 'Refresh the page to apply changes.',
     // Quest item lookup when no suitable town shop can be found.
@@ -336,7 +270,7 @@ export default {
     lang_220: 'Search recipes',
     // Empty Tombola tab. The view appends an ellipsis.
     lang_221: 'No tombola spins recorded yet',
-    // Hint when none of the jobs for a required item meet the player's level or skill.
+    // Hint when the player lacks the level or work points for every job that yields the item.
     lang_222: 'No unlocked jobs yield this item.',
     // Battle position on the flag itself, not the surrounding area.
     lang_223: 'Flag',
@@ -346,7 +280,7 @@ export default {
     lang_225: 'Import/export local settings',
     // Shown when a product lookup finds no recipe in any profession.
     lang_226: 'No crafting recipe found for this item.',
-    // Job lookup failure when the player's last known coordinates are missing.
+    // Item-to-job lookup warning when neither a queued destination nor the player's position is available.
     lang_227: 'Could not determine your position on the map.',
     // Error from loading minimap data for job and quest lookups.
     lang_228: 'Could not load the map.',
@@ -360,7 +294,7 @@ export default {
     lang_232: 'Choose a date and time in the future.',
     // Import error when the pasted settings cannot be read as a complete export.
     lang_233: 'Could not read the settings. Paste the entire export and try again.',
-    // Partial import warning. The view appends the number of failed entries in parentheses.
+    // Import warning followed by the number of skipped entries in parentheses.
     lang_234: 'Some settings were skipped',
     // Confirmation before the local settings importer replaces saved values.
     lang_235: 'This import will overwrite your current TW-Calc settings. Continue?',
@@ -387,7 +321,7 @@ export default {
     lang_245: 'View this profession on TW-Calc.net',
     // Verb before a player's name and travel time in the duel bar tooltip.
     lang_246: 'Duel',
-    // Object of the verb in lang_189, forming the tooltip "Hide duel bar".
+    // Follows lang_189 in the "Hide duel bar" tooltip. The icon opens the bar's position setting.
     lang_247: 'duel bar',
     // Valentine's Day tombola label before the free spin count and total spin count.
     lang_248: 'Free spins',
