@@ -56,6 +56,13 @@ describe('Language', () => {
         expect(requests).toEqual(['en_US']);
     });
 
+    it('does not reuse a cached Brazilian Portuguese pack when European Portuguese is selected', () => {
+        start(automaticLanguage, 'pt_BR').loadPack({ lang_3: 'Configurações' });
+        start('pt_PT', 'pt_BR');
+
+        expect(requests).toEqual(['pt_BR', 'pt_PT']);
+    });
+
     it('ignores an unsupported preference and falls back to English for an unsupported game language', () => {
         start('unknown');
         start(automaticLanguage, 'en_DK');
