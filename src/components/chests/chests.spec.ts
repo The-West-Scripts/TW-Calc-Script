@@ -1,88 +1,101 @@
+import $ from 'jquery';
 import { Chests } from './chests';
 import { Config } from '../config/config';
 import { ErrorTracker } from '../error-tracker/error-tracker';
+import { Game, TheWestWindow } from '../../@types/the-west';
 import { Logger } from '../logger/logger';
 import { Mock } from 'ts-mocks';
-import { TheWestWindow } from '../../@types/the-west';
-
-/**
- * Builds a stand-in for the game's `ItemUse.doIt` whose `toString()` returns a
- * controlled source, so we can exercise the string-rewriting patch with both
- * quote styles without depending on how the test bundler emits a real function.
- */
-function doItWithSource(source: string): () => void {
-    const fn = function () {} as unknown as { toString: () => string };
-    fn.toString = () => source;
-    return fn as unknown as () => void;
-}
 
 describe('Chests', () => {
-    let chests: Chests;
-    let loggerMock: Mock<Logger>;
-    let errorTrackerMock: Mock<ErrorTracker>;
-    let itemUse: { doIt: () => void; doItOrigin?: () => void };
+    let prefilter: jasmine.Spy;
+    let get: jasmine.Spy;
+    let track: jasmine.Spy;
+    let logError: jasmine.Spy;
 
-    function setup(source: string): void {
-        itemUse = { doIt: doItWithSource(source) };
-        // eval() inside init() resolves the bare `ItemUse` identifier from the
-        // global scope, so the injected window and the global must share the object.
-        (window as unknown as { ItemUse: typeof itemUse }).ItemUse = itemUse;
+    beforeEach(() => {
+        // Capture the game's request hook without installing a global prefilter for later specs.
+        prefilter = spyOn($, 'ajaxPrefilter');
+        get = spyOn($, 'get');
+        track = jasmine.createSpy('track');
+        logError = jasmine.createSpy('error');
+        const game = new Mock<Game>({ version: 2.266 }).Object;
+        const chests = new Chests(
+            { $, Game: game } as TheWestWindow,
+            new Mock<Logger>({ log: Mock.ANY_FUNC, warn: Mock.ANY_FUNC, error: logError }).Object,
+            new Config(),
+            new Mock<ErrorTracker>({ track }).Object,
+        );
+        chests.init();
+    });
 
-        loggerMock = new Mock<Logger>({ log: Mock.ANY_FUNC, error: Mock.ANY_FUNC });
-        errorTrackerMock = new Mock<ErrorTracker>({ track: Mock.ANY_FUNC });
-
-        const windowStub = { ItemUse: itemUse } as unknown as TheWestWindow;
-        chests = new Chests(windowStub, loggerMock.Object, new Mock<Config>().Object, errorTrackerMock.Object);
+    function request(itemId: number, window = 'itemuse', action = 'use_item') {
+        // Give each item use a separate response that the test can complete in any order.
+        const xhr = $.Deferred();
+        const filter = prefilter.calls.mostRecent().args[1];
+        filter({}, { window, action, data: { item_id: itemId } }, xhr);
+        return xhr;
     }
 
-    afterEach(() => {
-        delete (window as unknown as { ItemUse?: unknown }).ItemUse;
+    it('exports each chest with its own item ID when responses arrive out of order', async () => {
+        // assemble
+        const first = request(123);
+        const second = request(456);
+        const onUsed = jasmine.createSpy('onUsed');
+        first.done(onUsed);
+        const result = { msg: { effects: [{ type: 'content', items: [{ item_id: 7, count: 2 }] }] } };
+
+        // act
+        second.resolve({ msg: { effects: [{ type: 'lottery', items: [{ item_id: 8, count: 1 }] }] } });
+        first.resolve(result);
+        await Promise.resolve();
+
+        // assert
+        expect(onUsed).toHaveBeenCalledOnceWith(result);
+        expect(get.calls.allArgs().map(args => args[1])).toEqual([
+            { chest: 456, count: 1, content: { 8: 1 }, version: 2.266 },
+            { chest: 123, count: 1, content: { 7: 2 }, version: 2.266 },
+        ]);
+        expect(track).not.toHaveBeenCalled();
     });
 
-    it('patches the chest handler when the item_used anchor uses single quotes', () => {
-        setup("function (itemId, itemCount) { EventHandler.signal('item_used', [itemId]); }");
+    it('lets the game finish item use even if both export and error reporting throw', async () => {
+        // assemble
+        const exportError = new Error('export failed');
+        const reportError = new Error('error reporting failed');
+        get.and.throwError(exportError);
+        track.and.throwError(reportError);
+        const onUsed = jasmine.createSpy('onUsed');
+        const result = { msg: { effects: [{ type: 'content', items: [] }] } };
 
-        chests.init();
+        // act
+        request(123).done(onUsed).resolve(result);
 
-        const patched = itemUse.doIt.toString();
-        expect(patched).toContain('TW_Calc.trackChest(itemId,res);');
-        expect(patched.indexOf('TW_Calc.trackChest')).toBeLessThan(patched.indexOf('EventHandler.signal'));
-        expect(errorTrackerMock.Object.track).not.toHaveBeenCalled();
+        // assert
+        expect(onUsed).toHaveBeenCalledOnceWith(result);
+        expect(get).not.toHaveBeenCalled();
+
+        // act
+        await Promise.resolve();
+
+        // assert
+        expect(track).toHaveBeenCalledOnceWith(exportError, 'Chests.trackChest');
+        expect(logError).toHaveBeenCalledWith(jasmine.any(String), reportError);
     });
 
-    it('patches the chest handler when the item_used anchor uses double quotes', () => {
-        setup('function (itemId, itemCount) { EventHandler.signal("item_used", [itemId]); }');
+    it('ignores unrelated requests, unsuccessful uses and non-chest effects', async () => {
+        // assemble
+        const msg = { effects: [{ type: 'content', items: [{ item_id: 7, count: 2 }] }] };
 
-        chests.init();
+        // act
+        request(123, 'shop').resolve({ msg });
+        request(123, 'itemuse', 'preview').resolve({ msg });
+        request(123).resolve({ error: true, msg });
+        request(123).reject();
+        request(123).resolve({ msg: { effects: [{ type: 'learn_recipe' }] } });
+        await Promise.resolve();
 
-        const patched = itemUse.doIt.toString();
-        expect(patched).toContain('TW_Calc.trackChest(itemId,res);');
-        expect(errorTrackerMock.Object.track).not.toHaveBeenCalled();
-    });
-
-    it('patches doItOrigin without replacing an existing toolkit wrapper', () => {
-        setup('function toolkitWrapper() {}');
-        const wrapper = itemUse.doIt;
-        itemUse.doItOrigin = doItWithSource(
-            "function (itemId, itemCount) { EventHandler.signal('item_used', [itemId]); }",
-        );
-
-        chests.init();
-
-        expect(itemUse.doIt).toBe(wrapper);
-        expect(itemUse.doItOrigin.toString()).toContain('TW_Calc.trackChest(itemId,res);');
-        expect(errorTrackerMock.Object.track).not.toHaveBeenCalled();
-    });
-
-    it('tracks an error and leaves the handler untouched when the anchor is missing', () => {
-        setup("function (itemId, itemCount) { EventHandler.signal('something_else', [itemId]); }");
-        const original = itemUse.doIt;
-
-        chests.init();
-
-        // no broken eval, no rewrite — the original handler is preserved
-        expect(itemUse.doIt).toBe(original);
-        expect(itemUse.doIt.toString()).not.toContain('TW_Calc.trackChest');
-        expect(errorTrackerMock.Object.track).toHaveBeenCalled();
+        // assert
+        expect(get).not.toHaveBeenCalled();
+        expect(track).not.toHaveBeenCalled();
     });
 });
