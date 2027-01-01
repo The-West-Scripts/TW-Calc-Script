@@ -280,16 +280,13 @@ function getPlayerLastPosition(window: TheWestWindow): { x: number; y: number } 
     const { position } = window.Character;
     const { queue } = window.TaskQueue;
 
-    return queue.reduce<{ x: number; y: number } | null>(
-        (lastPosition, task) => {
-            const wayData = task.wayData;
-            if (wayData.x && wayData.y) {
-                return { x: wayData.x, y: wayData.y };
-            }
-            return lastPosition;
-        },
-        { x: position.x, y: position.y },
-    );
+    return queue.reduce<{ x: number; y: number } | null>((lastPosition, task) => {
+        const wayData = task.wayData;
+        if (wayData.x && wayData.y) {
+            return { x: wayData.x, y: wayData.y };
+        }
+        return lastPosition;
+    }, position ?? null);
 }
 
 function findNearestJob(
