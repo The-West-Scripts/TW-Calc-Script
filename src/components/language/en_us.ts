@@ -100,16 +100,8 @@ export default {
     lang_96: 'Alarm set',
     // Health bar tooltip label before the current and maximum health values.
     lang_98: 'Health points',
-    // Energy bar tooltip before the remaining recovery time. The view adds a colon.
-    lang_100: 'Time to full energy',
-    // Unit after the hour count in both recovery timers, including 0 and 1.
-    lang_101: 'h',
-    // Unit after the minute count at the end of both recovery timers.
-    lang_102: 'min',
     // Experience bar tooltip label before the current and target XP values.
     lang_103: 'Experience points',
-    // Health bar tooltip before the remaining recovery time. Include the colon here.
-    lang_104: 'Time to full health:',
     // Bank transfer summary label before the fee percentage.
     lang_105: 'Transfer fee',
     // Bank transfer breakdown label before the amount deducted in dollars.
@@ -354,4 +346,8 @@ export default {
     lang_265: 'Victory: You gain {xp} XP and {duelXp} duel XP.',
     // Duel Calc defeat line. Keep {duelXp} for the amount lost, shown in bold. No regular XP is lost.
     lang_266: 'Defeat: You lose {duelXp} duel XP.',
+    // Energy bar tooltip below maximum energy. Keep {hours} and {minutes} for the remaining recovery time.
+    lang_267: 'Time to full energy: {hours} h {minutes} min',
+    // Health bar tooltip below maximum health. Keep {hours} and {minutes} for the remaining recovery time.
+    lang_268: 'Time to full health: {hours} h {minutes} min',
 };

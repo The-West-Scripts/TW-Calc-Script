@@ -15,6 +15,26 @@ export function formatTranslation(template: string, values: Record<string, strin
     );
 }
 
+// Older hosted and cached packs split these messages into fragments. Prefer complete translations.
+function withLegacyTemplates(pack: LanguagePack): LanguagePack {
+    const result = { ...pack };
+    const { lang_86: victory, lang_87: xpAnd, lang_110: duelXpUnit, lang_199: defeat } = pack;
+    if (!pack.lang_265 && victory && xpAnd && duelXpUnit) {
+        result.lang_265 = `${victory} {xp} ${xpAnd} {duelXp} ${duelXpUnit}`;
+    }
+    if (!pack.lang_266 && defeat && duelXpUnit) {
+        result.lang_266 = `${defeat} {duelXp} ${duelXpUnit}`;
+    }
+
+    const { lang_100: energy, lang_101: hours, lang_102: minutes, lang_104: health } = pack;
+    if (hours && minutes) {
+        const duration = `{hours} ${hours} {minutes} ${minutes}`;
+        if (!pack.lang_267 && energy) result.lang_267 = `${energy}: ${duration}`;
+        if (!pack.lang_268 && health) result.lang_268 = `${health} ${duration}`;
+    }
+    return result;
+}
+
 @singleton()
 export class Language {
     private languagePack?: LanguagePack;
@@ -110,15 +130,7 @@ export class Language {
             // and the callback was called
             return;
         }
-        // Older hosted and cached packs split duel results into fragments. Prefer complete translations when available.
-        const { lang_86: victory, lang_87: xpAnd, lang_110: duelXpUnit, lang_199: defeat } = languagePack;
-        this.languagePack = { ...languagePack };
-        if (!languagePack.lang_265 && victory && xpAnd && duelXpUnit) {
-            this.languagePack.lang_265 = `${victory} {xp} ${xpAnd} {duelXp} ${duelXpUnit}`;
-        }
-        if (!languagePack.lang_266 && defeat && duelXpUnit) {
-            this.languagePack.lang_266 = `${defeat} {duelXp} ${duelXpUnit}`;
-        }
+        this.languagePack = withLegacyTemplates(languagePack);
         const callback = this.cb;
         if (!callback) {
             throw new Error('callback is not defined, was init method called?');

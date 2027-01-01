@@ -1,8 +1,9 @@
 import { CatchErrors } from '../error-tracker/catch-errors';
 import { Component } from '../component.types';
 import { ErrorTracker } from '../error-tracker/error-tracker';
+import { escapeHtml } from '../../utils/escape-html';
+import { formatTranslation, Language } from '../language/language';
 import { inject, registry, singleton } from 'tsyringe';
-import { Language } from '../language/language';
 import { Logger } from '../logger/logger';
 import { SettingBoolean } from '../settings/settings.types';
 import { Settings } from '../settings/settings';
@@ -57,58 +58,25 @@ export class XpHpEnergyCalculator implements Component {
 
         const characterHealth = this.window.Character.health;
         const characterMaxHealth = this.window.Character.maxHealth;
-        const healthPointsGain =
-            (this.window.Character.maxHealth - characterHealth) /
-            (this.window.Character.healthRegen * characterMaxHealth);
-        const healthPointsGainHour = Math.floor(healthPointsGain);
-        const healthPointsGainMinute = Math.floor((healthPointsGain - healthPointsGainHour) * 60);
-        const healthPointsDifference = characterHealth - characterMaxHealth;
-
-        const uiHealthBar = $('#ui_character_container > .health_bar');
+        const uiHealthBar = this.window.$('#ui_character_container > .health_bar');
 
         const healthKey = `${characterHealth}/${characterMaxHealth}`;
 
         if (uiHealthBar.data('health') !== healthKey) {
             this.logger.log('updating health indicator...');
             uiHealthBar.data('health', healthKey);
-            uiHealthBar
-                .text(
-                    characterHealth +
-                        ' / ' +
-                        characterMaxHealth +
-                        (healthPointsDifference < 0 ? ' (' + healthPointsDifference + ')' : ''),
-                )
-                .addMousePopup(
-                    this.language.getTranslation(98) +
-                        ': ' +
-                        characterHealth +
-                        ' / ' +
-                        characterMaxHealth +
-                        (healthPointsDifference < 0
-                            ? ' (' +
-                              healthPointsDifference +
-                              ')</br>' +
-                              this.language.getTranslation(104) +
-                              ' ' +
-                              healthPointsGainHour +
-                              ' ' +
-                              this.language.getTranslation(101) +
-                              ' ' +
-                              healthPointsGainMinute +
-                              ' ' +
-                              this.language.getTranslation(102)
-                            : ''),
-                );
+            updateRecoveryBar(
+                uiHealthBar,
+                characterHealth,
+                characterMaxHealth,
+                this.window.Character.healthRegen,
+                this.language.getTranslation(98),
+                this.language.getTranslation(268),
+            );
         }
 
         const characterEnergy = this.window.Character.energy;
         const characterMaxEnergy = this.window.Character.maxEnergy;
-        const energyGain =
-            (characterMaxEnergy - characterEnergy) / (this.window.Character.energyRegen * characterMaxEnergy);
-        const energyGainHour = Math.floor(energyGain);
-        const energyGainMinute = Math.floor((energyGain - energyGainHour) * 60);
-        const energyDifference = characterEnergy - characterMaxEnergy;
-
         const uiEnergyBar = this.window.$('#ui_character_container > .energy_bar');
 
         const energyKey = `${characterEnergy}/${characterMaxEnergy}`;
@@ -116,34 +84,14 @@ export class XpHpEnergyCalculator implements Component {
         if (uiEnergyBar.data('energy') !== energyKey) {
             this.logger.log('updating energy indicator...');
             uiEnergyBar.data('energy', energyKey);
-            uiEnergyBar
-                .text(
-                    characterEnergy +
-                        ' / ' +
-                        characterMaxEnergy +
-                        (energyDifference < 0 ? ' (' + energyDifference + ')' : ''),
-                )
-                .addMousePopup(
-                    this.language.getTranslation(200) +
-                        ': ' +
-                        characterEnergy +
-                        ' / ' +
-                        characterMaxEnergy +
-                        (energyDifference < 0
-                            ? ' (' +
-                              energyDifference +
-                              ')</br>' +
-                              this.language.getTranslation(100) +
-                              ': ' +
-                              energyGainHour +
-                              ' ' +
-                              this.language.getTranslation(101) +
-                              ' ' +
-                              energyGainMinute +
-                              ' ' +
-                              this.language.getTranslation(102)
-                            : ''),
-                );
+            updateRecoveryBar(
+                uiEnergyBar,
+                characterEnergy,
+                characterMaxEnergy,
+                this.window.Character.energyRegen,
+                this.language.getTranslation(200),
+                this.language.getTranslation(267),
+            );
         }
     }
 
@@ -153,4 +101,24 @@ export class XpHpEnergyCalculator implements Component {
             this.interval = this.window.setInterval(this.inject.bind(this), this.timeout);
         }
     }
+}
+
+function updateRecoveryBar(
+    bar: JQuery,
+    current: number,
+    max: number,
+    regen: number,
+    label: string,
+    template: string,
+): void {
+    let text = `${current} / ${max}`;
+    let recovery = '';
+    if (current < max) {
+        text += ` (${current - max})`;
+        const duration = (max - current) / (regen * max);
+        const hours = Math.floor(duration);
+        const minutes = Math.floor((duration - hours) * 60);
+        recovery = `<br />${escapeHtml(formatTranslation(template, { hours, minutes }))}`;
+    }
+    bar.text(text).addMousePopup(`${escapeHtml(label)}: ${text}${recovery}`);
 }
