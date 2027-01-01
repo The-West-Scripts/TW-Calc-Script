@@ -106,7 +106,7 @@ export default {
     lang_105: 'Transfer fee',
     // Bank transfer breakdown label before the amount deducted in dollars.
     lang_106: 'Fee',
-    // Bank transfer breakdown label before the amount left after the fee.
+    // Bank transfer breakdown: the amount the recipient gets after the fee, not the amount entered.
     lang_107: 'Amount received',
     // Settings checkbox for the live fee calculation in the bank window.
     lang_108: 'Show transfer fees in the bank window',
@@ -126,7 +126,7 @@ export default {
     lang_143: 'Loading',
     // Job list confirmation before removing every saved job, not canceling queued work.
     lang_146: 'Remove all saved jobs?',
-    // Job list button; each change is saved immediately, not when the dialog closes.
+    // Job list dialog: close button next to Reset. Edits are saved as each job is toggled.
     lang_147: 'Close (changes saved automatically)',
     // Title of the confirmation dialog for clearing the job list.
     lang_148: 'Reset job list',
@@ -140,11 +140,11 @@ export default {
     lang_152: 'Job list',
     // Settings checkbox that redirects the game's crafting button to TW-Calc for players with a profession.
     lang_153: 'Open TW-Calc crafting from the game menu',
-    // Placeholder for the name of a set based on selected skills.
+    // Wardrobe > Sets by skill: placeholder below the skill controls when creating a set.
     lang_157: 'Set name',
     // Wardrobe tab that picks equipment based on the player's chosen skills.
     lang_160: 'Sets by skill',
-    // Add icon tooltip in both wardrobe tabs and title when saving worn equipment.
+    // Plus icon tooltip on both wardrobe tabs and dialog title when saving worn equipment.
     lang_161: 'New equipment set',
     // Dismisses wardrobe dialogs or the birthday message.
     lang_162: 'Close',
@@ -154,7 +154,7 @@ export default {
     lang_164: 'Save your current equipment as a new set.',
     // Shared notification after adding or removing a set or importing settings.
     lang_165: 'Success',
-    // Placeholder for the name of a set made from currently worn items.
+    // Wardrobe > New equipment set: placeholder in the name field below the description.
     lang_166: 'Set name',
     // Wardrobe tooltip for the read-only list of skills used to select equipment.
     lang_169: 'View skills for this set',
@@ -260,7 +260,7 @@ export default {
     lang_223: 'Flag',
     // Battle position on the ring of spaces surrounding the flag.
     lang_224: 'Flag ring',
-    // Settings button, window title, and confirmation title for transferring local data.
+    // Settings button and window title for local transfers. Also titles the overwrite prompt on the Import tab.
     lang_225: 'Import/export local settings',
     // Shown when a product lookup finds no recipe in any profession.
     lang_226: 'No crafting recipe found for this item.',
@@ -297,7 +297,7 @@ export default {
     lang_241: 'The battle calculator is still loading. Reopen this window in a few seconds.',
     // Crafting empty state after applying the recipe search or filters.
     lang_242: 'No matching recipes',
-    // Tooltip for the crafting filter that includes every difficulty level.
+    // First difficulty option in the crafting filters. Includes all difficulty levels, not all professions.
     lang_243: 'All',
     // Modifier in parentheses after the bottom job bar position (lang_187).
     lang_244: 'transparent',
@@ -346,8 +346,8 @@ export default {
     lang_265: 'Victory: You gain {xp} XP and {duelXp} duel XP.',
     // Duel Calc defeat line. Keep {duelXp} for the amount lost, shown in bold. No regular XP is lost.
     lang_266: 'Defeat: You lose {duelXp} duel XP.',
-    // Energy bar tooltip below maximum energy. Keep {hours} and {minutes} for the remaining recovery time.
+    // Second line of the energy tooltip while recovering. Keep {hours} and {minutes}; either can be zero.
     lang_267: 'Time to full energy: {hours} h {minutes} min',
-    // Health bar tooltip below maximum health. Keep {hours} and {minutes} for the remaining recovery time.
+    // Second line of the health tooltip while recovering. Keep {hours} and {minutes}; either can be zero.
     lang_268: 'Time to full health: {hours} h {minutes} min',
 };
