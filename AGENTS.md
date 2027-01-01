@@ -76,10 +76,9 @@ Game functions we override (these break first when the game changes):
 | `Quest.getMinimapLink`, `Quest.render`            | `src/components/quests/quests-patch.ts`         | extra links in the quest window               |
 | `west.wof.WheelofFortune.prototype.process`       | `src/components/tombola/wof-patch.ts`           | export tombola spins                          |
 | `west.wof.WofDotdCardgameWindow.requestData`      | `src/components/tombola/wof-patch.ts`           | export Day of the Dead spins                  |
-| `ItemUse.doIt`                                    | `src/components/chests/chests.ts`               | export chest contents                         |
 
-- `ItemUse.doIt` is patched by editing its source text: it needs the `EventHandler.signal('item_used'` call and the local names
-  `itemId` and `res` to stay in the function.
+- `src/components/chests/chests.ts` observes `Ajax.remoteCall('itemuse', 'use_item')` via a jQuery JSON prefilter.
+  It reads `data.item_id` from the original request options and `msg.effects` from the response, without patching `ItemUse.doIt`.
 - `west.wof.*` may not exist at startup, so `wof-patch.ts` polls until it does.
 
 Game requests we send:

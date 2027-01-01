@@ -1,7 +1,11 @@
 import { inject, isAlreadyInjected, isGameReady } from './inject';
 
 describe('inject', () => {
-    let win: Partial<Window> & { $?: unknown; TW_Calc?: unknown };
+    let win: Partial<Window> & {
+        $?: unknown;
+        Game?: { loaded?: boolean; version: number | 'beta' | null };
+        TW_Calc?: unknown;
+    };
     let location: Location;
     let bootstrapper: jasmine.Spy;
 
@@ -16,9 +20,9 @@ describe('inject', () => {
         jasmine.clock().uninstall();
     });
 
-    it('isGameReady reflects jQuery presence', () => {
-        expect(isGameReady({} as Window)).toBe(false);
-        expect(isGameReady({ $: () => undefined } as unknown as Window)).toBe(true);
+    it('requires jQuery even when the game configuration is loaded', () => {
+        win.Game = { loaded: true, version: 2.266 };
+        expect(isGameReady(win as Window)).toBe(false);
     });
 
     it('isAlreadyInjected reflects TW_Calc presence', () => {
@@ -26,25 +30,23 @@ describe('inject', () => {
         expect(isAlreadyInjected({ TW_Calc: {} } as unknown as Window)).toBe(true);
     });
 
-    it('does not bootstrap until the game is ready', () => {
-        inject(bootstrapper, win as Window, location);
-        jasmine.clock().tick(1000);
-
-        expect(bootstrapper).not.toHaveBeenCalled();
-    });
-
-    it('bootstraps once when the game is ready', () => {
+    it('waits for the game configuration before bootstrapping once', () => {
         win.$ = () => undefined;
-
         inject(bootstrapper, win as Window, location);
         jasmine.clock().tick(250);
+        win.Game = { version: null };
+        jasmine.clock().tick(1000);
+        expect(bootstrapper).not.toHaveBeenCalled();
 
+        win.Game = { loaded: true, version: 'beta' };
+        jasmine.clock().tick(1000);
         expect(bootstrapper).toHaveBeenCalledTimes(1);
         expect(win.TW_Calc).toBeDefined();
     });
 
     it('does not bootstrap again when the script is already injected', () => {
         win.$ = () => undefined;
+        win.Game = { loaded: true, version: 2.266 };
         win.TW_Calc = {}; // a previous injection already set this
 
         inject(bootstrapper, win as Window, location);

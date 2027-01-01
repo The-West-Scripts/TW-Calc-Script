@@ -391,6 +391,7 @@ export interface WindowManager {
 }
 
 export interface Game {
+    loaded?: boolean;
     locale: string;
     version: number | 'beta';
     gameURL: string;
@@ -745,7 +746,6 @@ export interface WestItemUtilities {
 export interface ItemUse {
     use(itemId: number, bonuses: Array<string>, type: string): void;
     doIt(itemId: number, itemCount: number): void;
-    doItOrigin?(itemId: number, itemCount: number): void; // not in the game, set by other scripts
 }
 
 export interface ItemUseWindowXHRResponse {

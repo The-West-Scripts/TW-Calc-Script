@@ -3,9 +3,13 @@ import { Component } from '../component.types';
 import { Config } from '../config/config';
 import { ErrorTracker } from '../error-tracker/error-tracker';
 import { inject, singleton } from 'tsyringe';
-import { InvisibleError } from '../error-tracker/invisible-error';
-import { ItemUseWindowXHRResponse, TheWestWindow } from '../../@types/the-west';
+import { ItemUseWindowXHRResponse, TheWestWindow, XHRErrorResponse } from '../../@types/the-west';
 import { Logger } from '../logger/logger';
+
+interface GameRequest extends JQuery.AjaxSettings {
+    window?: string;
+    action?: string;
+}
 
 @singleton()
 export class Chests implements Component {
@@ -17,36 +21,22 @@ export class Chests implements Component {
     ) {}
 
     @CatchErrors('Chests.init')
-    init(): any {
-        const toolkit = this.window.ItemUse.doItOrigin ? 'doItOrigin' : 'doIt';
-        const originalFn = this.window.ItemUse[toolkit];
-        if (typeof originalFn === 'undefined') {
-            return;
-        }
-        let newStr: string | undefined;
-        try {
-            const str = originalFn.toString();
-            // quote-agnostic anchor: some minified builds emit the signal with double quotes
-            const match = str.match(/EventHandler\.signal\(['"]item_used['"]/);
-            if (!match || match.index === undefined) {
-                // fail loudly & harmlessly instead of building broken code from a -1 position
-                throw new Error('item_used anchor not found in ItemUse.doIt');
+    init(): void {
+        // Ajax.remoteCall passes the item ID in the original options, before jQuery serializes the data.
+        this.window.$.ajaxPrefilter('json', (_, request: GameRequest, xhr) => {
+            if (request.window !== 'itemuse' || request.action !== 'use_item') {
+                return;
             }
-            const pos = match.index;
-            const body = str.substr(0, pos) + 'TW_Calc.trackChest(itemId,res);' + str.substr(pos);
-            this.logger.log('patching the chest handler...', body);
-            newStr = `ItemUse.${toolkit} = ${body}`;
-            eval(newStr);
-        } catch (e: unknown) {
-            const error = e as Error;
-            this.logger.error('error while patching the chest handler', newStr);
-            // rollback
-            this.window.ItemUse[toolkit] = originalFn;
-            // add the patched code to the error message
-            error.message = `${error.message}\n\n${newStr}`;
-            // propagate error, so it is caught and tracked later
-            throw InvisibleError.of(error);
-        }
+            const itemId = typeof request.data === 'object' ? Number(request.data?.item_id) : NaN;
+            if (!Number.isSafeInteger(itemId) || itemId <= 0) {
+                return this.logger.warn('Cannot track an item use without a valid item ID');
+            }
+            xhr.done((response: ItemUseWindowXHRResponse | XHRErrorResponse | null) => {
+                if (response && !response.error) {
+                    this.trackChest(itemId, response);
+                }
+            });
+        });
     }
 
     @CatchErrors('Chests.trackChest')

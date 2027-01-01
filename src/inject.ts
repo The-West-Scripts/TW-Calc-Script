@@ -1,9 +1,10 @@
 import DependencyContainer from 'tsyringe/dist/typings/types/dependency-container';
 import { container } from 'tsyringe';
+import { TheWestWindow } from './@types/the-west';
 
 export function isGameReady(window: Window): boolean {
-    // jquery must be loaded
-    return typeof (window as any)['$'] !== 'undefined';
+    const { $, Game } = window as Partial<TheWestWindow>;
+    return typeof $ === 'function' && Game?.loaded === true;
 }
 
 export function isAlreadyInjected(window: Window): boolean {
