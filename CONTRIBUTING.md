@@ -48,7 +48,7 @@ The script patches and calls the game's own client code. A copy is in [context/]
 developers and AI agents, it is **not part of the build**. To update it, replace the file with a newer `tw2game.<locale>.js`
 from the game (browser dev tools, _Sources_ tab, while logged in).
 
-What the script relies on in the game is listed in [CLAUDE.md](./CLAUDE.md#what-we-use-from-the-game).
+What the script relies on in the game is listed in [AGENTS.md](./AGENTS.md#what-we-use-from-the-game).
 
 ### Translations
 
@@ -59,6 +59,8 @@ translated fragments. Translators can move placeholders such as `{age}` but must
 Packs served by tw-calc.net use the same IDs. The script falls back to bundled English for missing entries.
 
 ### Code style
+
+Follow the [coding conventions](./AGENTS.md#coding-conventions) for control flow, comments and tests.
 
 We use **eslint** for code linting nad **prettier** for code formatting.
 Run `npm run lint` to check if your code is formatted properly, if not, run

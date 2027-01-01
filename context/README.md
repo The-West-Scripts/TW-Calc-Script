@@ -7,4 +7,4 @@ developers**, so they can see which game functions the script patches and calls.
 -   Do not edit, format or import it. To update it, replace the whole file with a newer one from the game.
 -   It is the property of InnoGames GmbH and is **not covered by this repository's GPL license**.
 
-How to search it and what we use from it: [CLAUDE.md](../CLAUDE.md).
+How to search it and what we use from it: [AGENTS.md](../AGENTS.md#game-source).
