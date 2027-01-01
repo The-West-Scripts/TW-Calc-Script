@@ -14,9 +14,7 @@ export interface TW2WindowTranslation {
 }
 
 export interface TW2WindowTabInitOptions<InitOptions> {
-    /*
-     * Load callback is used to hide the loader
-     */
+    // Asynchronous views signal when their content is ready to replace the loader.
     loadCallback: () => void;
     options?: InitOptions;
 }
@@ -24,21 +22,13 @@ export interface TW2WindowTabInitOptions<InitOptions> {
 export interface TW2WindowView<Tab, InitOptions = undefined> {
     key: Tab;
     title: TW2WindowPlainText | TW2WindowTranslation | undefined;
-    /**
-     * Whether show loader when switch tab.
-     */
+    // A loader gives the game time to paint before the tab builds expensive controls.
     loader?: boolean;
-    /**
-     * getMainDiv() method is call when tab is opened.
-     */
+    // Each visit replaces the previous content.
     getMainDiv(): JQuery;
-    /**
-     * init method is called after getMainDiv() is called.
-     */
+    // Controls are attached to the pane before initialization.
     init?(initOptions: TW2WindowTabInitOptions<InitOptions>): void;
-    /**
-     * destroy method is called when window is destroyed.
-     */
+    // Release subscriptions when the entire window closes, not on a tab switch.
     destroy?(): void;
 }
 

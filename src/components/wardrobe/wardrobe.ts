@@ -28,15 +28,14 @@ export class Wardrobe {
         const { wman, Wear } = this.window;
         const wearWindow = wman.getById('wear');
 
-        // if not already opened, open wear window
+        // Keep the equipment window visible beside the saved outfits.
         if (typeof wearWindow === 'undefined') {
             Wear.open();
         } else {
-            // otherwise, bring it to top
             wearWindow.bringToTop();
         }
 
-        // and destroy inventory window
+        // Wait for Wear.open to finish before closing the inventory it can open alongside it.
         setTimeout(() => {
             const inventoryWindow = wman.getById('inventory');
             if (typeof inventoryWindow !== 'undefined') {
@@ -48,6 +47,7 @@ export class Wardrobe {
     }
 
     private getWearWindowPosition(): { x: number; y: number } {
+        // Anchor the wardrobe to the right edge of the native equipment window.
         const win = this.window.$('.tw2gui_window.tw2gui_win2.' + this.window.Wear.window.id);
 
         return {

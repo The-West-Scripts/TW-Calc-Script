@@ -1,8 +1,13 @@
 import { Logger } from '../logger/logger';
 import { TheWestWindow } from '../../@types/the-west';
 
-export function hidTasks(logger: Logger, window: TheWestWindow) {
-    (window as any)['hidTasks'] = {
+export interface HiddenTasksWindow extends TheWestWindow {
+    hidTasks?: Record<number, Record<string, unknown>>;
+}
+
+export function hidTasks(logger: Logger, window: HiddenTasksWindow): void {
+    // Each base item ID maps to job IDs and, where applicable, extra quest requirements.
+    window.hidTasks = {
         // Quests
         50: {
             inv: {
@@ -1383,29 +1388,28 @@ export function hidTasks(logger: Logger, window: TheWestWindow) {
             166: '',
         },
     };
-    const timer = setInterval(function () {
-        if (window.ItemManager && typeof window.ItemManager.get !== 'undefined' && window.ItemManager.isLoaded()) {
-            const map: number[] = [1975000];
-            for (const id of map) {
-                const item = window.ItemManager.get(id);
-                if (typeof item !== 'undefined') {
-                    item.spec_type = 'mapdrop';
-                }
-            }
 
-            const crafting: number[] = [
-                52027, 52028, 52029, 52030, 52497, 52500, 52501, 52502, 52503, 52504, 52505, 52506, 52518, 52868, 52869,
-                52870, 52871, 53938, 53939, 53940, 53941,
-            ];
-            for (const id of crafting) {
-                const item = window.ItemManager.get(id * 1000);
-                if (typeof item !== 'undefined') {
-                    item.spec_type = 'crafting';
-                }
-            }
+    // Wait for the game's item catalog before correcting the source links for these products.
+    const timer = setInterval(() => {
+        const { ItemManager } = window;
+        if (typeof ItemManager?.get !== 'function' || !ItemManager.isLoaded()) return;
 
-            logger.log('hidTasks.js finished!');
-            clearInterval(timer);
+        // This product uses the native map-drop lookup rather than the hidden job table.
+        const mapDrop = ItemManager.get(1975000);
+        if (mapDrop) mapDrop.spec_type = 'mapdrop';
+
+        const craftedBaseIds = [
+            52027, 52028, 52029, 52030, 52497, 52500, 52501, 52502, 52503, 52504, 52505, 52506, 52518, 52868, 52869,
+            52870, 52871, 53938, 53939, 53940, 53941,
+        ];
+        // Resolve each base ID to the full item ID expected by the game's item manager.
+        for (const baseId of craftedBaseIds) {
+            const item = ItemManager.get(baseId * 1000);
+            if (item) item.spec_type = 'crafting';
         }
+
+        // The catalog needs these corrections only once per page.
+        logger.log('hidTasks.js finished!');
+        clearInterval(timer);
     }, 1000);
 }

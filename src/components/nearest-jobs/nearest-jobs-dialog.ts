@@ -16,12 +16,17 @@ export class NearestJobsDialog {
         const { $, west, JobList } = this.window;
         const scrollPane = new west.gui.Scrollpane();
         const jobs = scrollPane.getContentPane().css({ display: 'flex', flexWrap: 'wrap', gap: 4 });
+
+        // Read the saved selection once, not once per tile.
+        const savedJobs = new Set(this.nearestJobs.getJobList());
+
+        // Each tile toggles a saved job; dim jobs that are not on the player's bar.
         JobList.getSortedJobs('id').forEach(job => {
             const jobDiv = $('<div class="job tw-calc-job"></div>')
-                .css({ position: 'relative', opacity: this.nearestJobs.isInJobList(job.id) ? 1 : 0.5 })
-                .attr('title', this.nearestJobs.getJobPopup(job.id))
+                .css({ position: 'relative', opacity: savedJobs.has(job.id) ? 1 : 0.5 })
+                .attr('title', this.nearestJobs.getJobPopup(job))
                 .attr('data-job-id', job.id)
-                .on('click', () => this.add(job.id, jobDiv))
+                .on('click', () => this.toggleJob(job.id, jobDiv))
                 .append($('<img class="job_icon">').attr({ alt: job.name, src: `/images/jobs/${job.shortname}.png` }));
             jobs.append(jobDiv);
         });
@@ -42,7 +47,7 @@ export class NearestJobsDialog {
         const dialog = new west.gui.Dialog(this.language.getTranslation(152), content)
             .setWidth(width)
             .addButton(this.language.getTranslation(149), () => {
-                // show reset confirm dialog
+                // Reset removes the whole list, not just jobs matching the current search.
                 new this.window.west.gui.Dialog(this.language.getTranslation(148), this.language.getTranslation(146))
                     .addButton(this.language.getTranslation(149), () => this.nearestJobs.reset())
                     .addButton(this.language.getTranslation(92), () => undefined)
@@ -56,20 +61,21 @@ export class NearestJobsDialog {
         dialog.show();
     }
 
-    private add(jobId: number, el: JQuery): void {
-        this.logger.log('add new job to list...', jobId);
-        const data = this.nearestJobs.getJobList();
-        const index = data.indexOf(jobId);
+    private toggleJob(jobId: number, tile: JQuery): void {
+        // Use the latest list in case another dialog changed it since rendering.
+        const jobs = this.nearestJobs.getJobList();
+        const index = jobs.indexOf(jobId);
 
+        // Newly selected jobs appear at the end of the bar.
         if (index !== -1) {
-            data.splice(index, 1);
-            el.css('opacity', '0.5');
+            jobs.splice(index, 1);
+            tile.css('opacity', '0.5');
         } else {
-            data.push(jobId);
-            el.css('opacity', '1');
+            jobs.push(jobId);
+            tile.css('opacity', '1');
         }
 
-        this.nearestJobs.setJobList(data);
+        this.nearestJobs.setJobList(jobs);
     }
 
     private search(jobsDiv: JQuery, query: string | undefined): void {
@@ -78,8 +84,10 @@ export class NearestJobsDialog {
         jobElements.hide();
 
         const jobs = this.window.JobList.getSortedJobs('id');
+        const search = query?.toLowerCase();
+        // Show each matching tile without changing its saved selection.
         jobs.forEach(job => {
-            if (query && !job.name.toLowerCase().includes(query.toLowerCase())) {
+            if (search && !job.name.toLowerCase().includes(search)) {
                 return;
             }
             $(`.job[data-job-id=${job.id}]`, jobsDiv).show();

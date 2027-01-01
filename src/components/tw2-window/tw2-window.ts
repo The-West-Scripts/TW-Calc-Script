@@ -53,19 +53,19 @@ export class TW2Window<Tab extends string | number = string, TabInitOptions = un
     public open(options?: Partial<TW2WindowOpenOptions<Tab, TabInitOptions>>): void {
         this.logger.log(`open window "${this.id}"...`, this.options, this.views);
 
-        const additionalClasses = [];
-        if (!this.options.reloadable) {
-            additionalClasses.push('noreload');
-        }
+        // Script windows have no game reload action unless a view explicitly enables it.
+        const additionalClasses = this.options.reloadable ? '' : 'noreload';
         const title = getTitle(this.language, this.options.title) || '';
-        this.win = this.window.wman.open(this.id, title, additionalClasses.join(' ')).setMiniTitle(title);
+        this.win = this.window.wman.open(this.id, title, additionalClasses).setMiniTitle(title);
 
+        // Leave unsized windows at the game's default dimensions.
         if (this.options.size) {
             const { width, height } = this.options.size;
             this.win.setSize(width, height);
         }
 
         const tabs = Object.values<TW2WindowView<Tab, TabInitOptions>>(this.views);
+        // Give each tab a hidden pane so it can be populated only when selected.
         tabs.forEach(tab => {
             const tabTitle = getTitle(this.language, tab.title) || '';
 
@@ -75,6 +75,7 @@ export class TW2Window<Tab extends string | number = string, TabInitOptions = un
                 overflow: 'hidden',
                 margin: `${marginTop}px ${marginRight}px ${marginBottom}px ${marginLeft}px`,
             });
+            // Fitted panes fill the window while keeping their configured margins.
             if (this.options.fitContent) {
                 pane.css({ position: 'absolute', inset: 0 });
             }
@@ -83,30 +84,23 @@ export class TW2Window<Tab extends string | number = string, TabInitOptions = un
                 .appendToContentPane(pane);
         });
 
-        // call destroy action when window is destroyed
+        // Inactive tabs may still own subscriptions when the window closes.
         this.win.addEventListener('WINDOW_DESTROY', () => {
+            // Isolate each cleanup so one failure cannot prevent the remaining tabs from closing.
             tabs.forEach(tab => {
-                this.errorTracker.execute(() => {
-                    if (!tab.destroy) {
-                        return;
-                    }
-                    tab?.destroy();
-                });
+                this.errorTracker.execute(() => tab.destroy?.());
             });
         });
 
-        // if provided, show the tab from args
-        if (options && options.tab) {
+        // Direct links choose a tab; ordinary opens use the first registered view.
+        if (options?.tab) {
             this.setTab(options.tab, 'windowOpen', options.tabInitOptions);
-        } else {
-            // show the first tab
-            if (tabs.length) {
-                this.setTab(tabs[0].key, 'windowOpen');
-            }
+        } else if (tabs.length) {
+            this.setTab(tabs[0].key, 'windowOpen');
         }
 
-        // move if position is set
-        if (options && options.position) {
+        // Let the game position windows that are not anchored to another window.
+        if (options?.position) {
             this.move(options.position);
         }
     }
@@ -130,75 +124,54 @@ export class TW2Window<Tab extends string | number = string, TabInitOptions = un
 
     @CatchErrors('TW2Window.setTab')
     public setTab(tab: Tab, trigger: 'windowOpen' | 'tabSwitch', tabInitOptions?: TabInitOptions): void {
+        // Reject unknown tabs before changing the active tab or showing a loader.
         const tabOptions = this.views[tab];
         this.logger.log(`set tab = ${tab}`, tab, tabOptions, tabInitOptions);
-        if (typeof tabOptions !== 'undefined') {
-            // If loader is enabled
-            if (tabOptions.loader) {
-                this.getWindow().showLoader();
-                const timeout = trigger === 'tabSwitch' ? 50 : 500; // Higher timeout because of slow window rendering
-                // It is more natural, when the desired tab is already activated
-                this.tw2win.activateTab(tab.toString());
-                // Show tab in the timeout, so the window is rendered at first and loader is visible if needed
-                setTimeout(() => {
-                    this.showTab(
-                        tab,
-                        tabOptions as TW2WindowView<Tab, TabInitOptions>,
-                        () => {
-                            // Hide the loader when the callback is called
-                            this.getWindow().hideLoader();
-                        },
-                        tabInitOptions,
-                    );
-                }, timeout);
-            } else {
-                this.showTab(tab, tabOptions as TW2WindowView<Tab, TabInitOptions>, () => undefined, tabInitOptions);
-            }
-        } else {
+        if (!tabOptions) {
             throw new Error(`Tab "${tab}" does not exist!`);
         }
+
+        // Lightweight tabs render immediately without waiting for a paint.
+        if (!tabOptions.loader) {
+            this.showTab(tab, tabOptions, () => undefined, tabInitOptions);
+            return;
+        }
+
+        // Highlight the selection while the game paints the loader. A new window takes longer.
+        this.tw2win.showLoader();
+        this.tw2win.activateTab(tab.toString());
+        const timeout = trigger === 'tabSwitch' ? 50 : 500;
+        setTimeout(() => {
+            this.showTab(tab, tabOptions, () => this.tw2win.hideLoader(), tabInitOptions);
+        }, timeout);
     }
 
     protected addView(view: TW2WindowView<Tab, TabInitOptions>): void {
         this.views[view.key] = view;
     }
 
-    private getWindow(): tw2gui.Window {
-        if (!this.win) {
-            throw new Error('Window object does not exist!');
-        }
-        return this.win;
-    }
-
     private getTabMainDiv(tab: Tab): JQuery {
         return this.$(`.tw2gui_window_content_pane > #tab_${tab}`, this.getMainDiv());
     }
 
-    private showTab<T extends Tab>(
-        tab: T,
-        tabOptions: TW2WindowView<T, TabInitOptions>,
+    private showTab(
+        tab: Tab,
+        tabOptions: TW2WindowView<Tab, TabInitOptions>,
         loadCallback: () => void,
         tabInitOptions?: TabInitOptions,
     ): void {
-        // activate the desired tab
+        // Build a fresh view on each visit so it reflects current game state.
         this.tw2win.activateTab(tab.toString());
-        // set content to the main div
         const mainDiv = this.errorTracker.execute(() => tabOptions.getMainDiv());
-        this.getTabMainDiv(tabOptions.key)
-            .empty()
-            .append(mainDiv || '');
-        // hide all content panes
-        $(`div.tw2gui_window_content_pane > *`, this.getMainDiv()).each(function () {
-            $(this).hide();
-        });
-        // if initialization function is defined, call it
+        const pane = this.getTabMainDiv(tabOptions.key);
+        pane.empty().append(mainDiv || '');
+
+        // Let the tab initialize its attached controls before revealing the pane.
+        this.$('div.tw2gui_window_content_pane > *', this.getMainDiv()).hide();
         this.errorTracker.execute(() => {
-            if (typeof tabOptions.init === 'function') {
-                tabOptions.init({ loadCallback, options: tabInitOptions });
-            }
+            tabOptions.init?.({ loadCallback, options: tabInitOptions });
         });
-        // fade in the desired content pane
-        $(`div.tw2gui_window_content_pane > #tab_${tab}`, this.getMainDiv()).fadeIn();
+        pane.fadeIn();
     }
 }
 

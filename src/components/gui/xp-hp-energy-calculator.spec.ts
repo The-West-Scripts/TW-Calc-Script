@@ -10,7 +10,7 @@ import { Storage } from '../storage/storage';
 import { XpHpEnergyCalculator } from './xp-hp-energy-calculator';
 
 describe('XpHpEnergyCalculator', () => {
-    function renderBars(health: number, energy: number) {
+    function createBars(health: number, energy: number) {
         const healthBar = $('<div>');
         const energyBar = $('<div>');
         healthBar.addMousePopup = text => healthBar.attr('title', text);
@@ -58,21 +58,30 @@ describe('XpHpEnergyCalculator', () => {
             logger,
             new Mock<ErrorTracker>().Object,
         );
-        calculator['inject']();
-        return { healthBar, energyBar };
+        return { calculator, healthBar, energyBar };
     }
 
     it('honors translated unit order and keeps the legacy timer for a missing template', () => {
-        const { healthBar, energyBar } = renderBars(25, 75);
+        // assemble
+        const { calculator, healthBar, energyBar } = createBars(25, 75);
 
+        // act
+        calculator['inject']();
+
+        // assert
         expect(healthBar.text()).toBe('25 / 100 (-75)');
         expect(healthBar.attr('title')).toContain('<br />30 min + 1 h');
         expect(energyBar.attr('title')).toContain('<br />Energie: 0 Std. 15 Min.');
     });
 
     it('omits the recovery line when the bars are full', () => {
-        const { healthBar, energyBar } = renderBars(100, 100);
+        // assemble
+        const { calculator, healthBar, energyBar } = createBars(100, 100);
 
+        // act
+        calculator['inject']();
+
+        // assert
         expect(healthBar.attr('title')).toBe('Health points: 100 / 100');
         expect(energyBar.attr('title')).toBe('Energy: 100 / 100');
     });

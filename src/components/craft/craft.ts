@@ -14,7 +14,7 @@ import { TheWestWindow } from '../../@types/the-west';
 @singleton()
 export class Craft implements Component {
     public readonly craftWindow: CraftWindow;
-    private productRecipe: Record<number, Profession> | undefined; // product_id => recipe_id
+    private recipeByProduct?: Record<number, number>;
 
     constructor(
         @inject('window') private readonly window: TheWestWindow,
@@ -44,48 +44,48 @@ export class Craft implements Component {
         this.craftWindow.open({ tab: this.getCurrentProfession() });
     }
 
-    /**
-     * Open a craft window with highlighted recipe for the given product.
-     * @param productId
-     */
     @CatchErrors('Craft.openCraftRecipeWindow')
     openCraftRecipeWindow(productId: number): void {
+        // A quest can link to a product that is missing from our recipe list.
         const { MessageError, ItemManager } = this.window;
         this.logger.log(`show recipe for productId = ${productId}`);
         const recipeId = this.getRecipeForProduct(productId);
-        if (recipeId) {
-            const professionId = ItemManager.get(recipeId).profession_id;
-            this.logger.log(
-                `there is a profession (id = ${professionId}) with recipe (id = ${recipeId}) for the product (id = ${productId})`,
-            );
-            this.craftWindow.open({
-                tab: professionId,
-                tabInitOptions: { showRecipe: { id: recipeId } },
-            });
-        } else {
+        if (!recipeId) {
             MessageError(this.language.getTranslation(226)).show();
+            return;
         }
+
+        // Open the recipe's profession even if the player practices a different one.
+        const professionId = ItemManager.get(recipeId).profession_id;
+        this.logger.log(`opening recipe ${recipeId} for product ${productId} in profession ${professionId}`);
+        this.craftWindow.open({
+            tab: professionId,
+            tabInitOptions: { showRecipe: { id: recipeId } },
+        });
     }
 
     private getCurrentProfession(): Profession | undefined {
         return this.window.Character.professionId || undefined;
     }
 
-    private getRecipeForProduct(productId: number): number | null {
-        // Calculate the cache for future faster lookup
-        if (!this.productRecipe) {
-            const productRecipe: Record<number, number> = (this.productRecipe = {});
-            Object.values(recipes).forEach(professionRecipes => {
-                professionRecipes.forEach(recipeId => {
-                    const craftItemId = this.window.ItemManager.get(recipeId).craftitem;
-                    productRecipe[craftItemId] = recipeId;
-                });
-            });
+    private getRecipeForProduct(productId: number): number | undefined {
+        // Defer the item lookups until the first product link is opened.
+        if (this.recipeByProduct) {
+            return this.recipeByProduct[productId];
         }
-        const recipeId = this.productRecipe[productId];
-        if (!recipeId) {
-            return null;
+
+        const recipeByProduct: Record<number, number> = {};
+        // Products can come from any profession, not just the active tab.
+        for (const professionRecipes of Object.values(recipes)) {
+            // Quest links supply the output item ID rather than the recipe ID.
+            for (const recipeId of professionRecipes) {
+                const outputId = this.window.ItemManager.get(recipeId).craftitem;
+                recipeByProduct[outputId] = recipeId;
+            }
         }
-        return recipeId;
+
+        // Only cache a complete index, so a failed item lookup can be retried.
+        this.recipeByProduct = recipeByProduct;
+        return recipeByProduct[productId];
     }
 }

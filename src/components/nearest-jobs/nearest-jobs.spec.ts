@@ -23,6 +23,7 @@ describe('NearestJobs', () => {
     let logError: jasmine.Spy;
     let showError: jasmine.Spy;
     let nearestJobs: NearestJobs;
+    let window: TheWestWindow;
 
     beforeEach(() => {
         // Model the game's jqXHR so each test can control when pending actions run.
@@ -36,7 +37,7 @@ describe('NearestJobs', () => {
             });
 
         // Capture job order and player-facing errors without opening any game windows.
-        const window = {
+        window = {
             Character: {},
             JobList: {},
             TaskJob: class {
@@ -156,6 +157,46 @@ describe('NearestJobs', () => {
 
         // assert
         expect(showError).toHaveBeenCalledOnceWith('translation 227');
+        expect(track).not.toHaveBeenCalled();
+    });
+
+    it('opens the nearest location of the best eligible job regardless of reply order', async () => {
+        // assemble
+        const fetchJob = jasmine.createSpy('fetchJob');
+        const open = jasmine.createSpy('open');
+        window.Ajax.remoteCallMode = fetchJob;
+        window.JobWindow = { open };
+        window.Character.position = { x: 10, y: 10 };
+        window.Character.level = 5;
+        window.JobList.getJobsIdsByItemId = () => [1, 2, 3];
+        window.JobList.getJobById = id => ({ id, groupid: id, level: id * 5, malus: 10, name: '', shortname: '' });
+        const reply = (id: number, jobSkillPoints: number, chance: number) => {
+            const callback = fetchJob.calls.argsFor(id - 1)[3];
+            callback({ id, jobSkillPoints, durations: [{ items: [{ itemid: 42, prop: chance, probBonus: 0 }] }] });
+        };
+
+        // act
+        nearestJobs.openNearestJobWindowByProductId(42);
+        request.resolve({
+            ...map,
+            job_groups: {
+                1: [[1, 1]],
+                2: [
+                    [9, 8],
+                    [11, 12],
+                    [5, 5],
+                ],
+                3: [[20, 20]],
+            },
+        });
+        reply(3, 0, 90);
+        reply(2, 10, 50);
+        reply(1, 0, 20);
+        // Allow the combined job responses to reach the window before checking the selection.
+        await new Promise(resolve => setTimeout(resolve));
+
+        // assert
+        expect(open).toHaveBeenCalledOnceWith(2, 11, 12);
         expect(track).not.toHaveBeenCalled();
     });
 

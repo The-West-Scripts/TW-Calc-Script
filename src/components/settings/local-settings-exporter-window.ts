@@ -34,6 +34,7 @@ export class LocalSettingsExporterWindow extends TW2Window {
             title: { type: 'translation', translation: 236 },
             loader: false,
             getMainDiv: (): JQuery => {
+                // Read storage on each visit so the backup includes the latest changes.
                 const exportable = this.localSettingsExporter.getSerializedExportableSettings();
                 const textarea = new this.window.west.gui.Textarea()
                     .setHeight(260)
@@ -68,8 +69,10 @@ export class LocalSettingsExporterWindow extends TW2Window {
     }
 
     private importSettings(textarea: tw2gui.Textarea) {
+        // Do not replace local data until the player confirms the import.
         new this.window.west.gui.Dialog(this.language.getTranslation(225), this.language.getTranslation(235))
             .addButton('ok', () => {
+                // Leave failures visible; give successful imports time to show their status before reloading.
                 if (!this.localSettingsExporter.setSettings(textarea.getContent())) return;
                 setTimeout(() => this.window.location.reload(), 1000);
             })

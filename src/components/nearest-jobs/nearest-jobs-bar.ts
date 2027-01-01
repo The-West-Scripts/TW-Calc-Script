@@ -24,12 +24,10 @@ export class NearestJobsBar {
         let mainDiv = this.getMainDiv();
         element.append(mainDiv);
 
+        // Rebuild the tiles and scrollbar together when the saved list changes.
         this.nearestJobs.onJobListChange(() => {
-            // remove old div
             mainDiv.remove();
-            // replace it with new one
             mainDiv = this.getMainDiv();
-            // append it to content
             element.append(mainDiv);
         });
     }
@@ -74,12 +72,13 @@ export class NearestJobsBar {
                 )
                 .css(tileStyle);
             const jobOverlay = this.window.$(`<div class="featured"></div>`);
-            jobOverlay.attr('title', this.nearestJobs.getJobPopup(jobId));
+            jobOverlay.attr('title', this.nearestJobs.getJobPopup(job));
             jobOverlay.on('click', () => {
                 this.nearestJobs.search(jobId);
             });
             jobDiv.append(jobOverlay);
 
+            // Without automation, clicking the tile can only open the job window.
             if (this.window.Premium.hasBonus('automation')) {
                 jobDiv.append(this.getJobStartBtn(job, 'short', 15));
                 jobDiv.append(this.getJobStartBtn(job, 'middle', 600));
@@ -125,17 +124,10 @@ export class NearestJobsBar {
 }
 
 function formatDuration(duration: number): string {
-    if (duration < 60) {
-        return `${duration}s`;
-    } else if (duration < 3600) {
-        if (duration % 60) {
-            return `${Math.floor(duration / 60)}m ${formatDuration(duration % 60)}`;
-        }
-        return `${Math.floor(duration / 60)}m`;
-    } else {
-        if (duration % 3600) {
-            return `${Math.floor(duration / 3600)}h ${formatDuration(duration % 3600)}`;
-        }
-        return `${Math.floor(duration / 3600)}h`;
-    }
+    // Use the largest whole unit and omit zero remainders from quick-start tooltips.
+    if (duration < 60) return `${duration}s`;
+    const unit = duration < 3600 ? 60 : 3600;
+    const label = `${Math.floor(duration / unit)}${unit === 60 ? 'm' : 'h'}`;
+    const remainder = duration % unit;
+    return remainder ? `${label} ${formatDuration(remainder)}` : label;
 }

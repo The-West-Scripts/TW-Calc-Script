@@ -1,8 +1,10 @@
+import $ from 'jquery';
 import { Config } from '../config/config';
 import { ErrorTracker } from '../error-tracker/error-tracker';
 import { Language } from '../language/language';
 import { Logger } from '../logger/logger';
 import { Mock } from 'ts-mocks';
+import { StorageKey } from '../storage/storage.types';
 import { TheWestWindow, WheelofFortuneGambleXHRResponse, WofContext, WofData } from '../../@types/the-west';
 import { TombolaExporter } from './tombola-exporter';
 import { Storage as TWCalcStorage } from '../storage/storage';
@@ -11,45 +13,31 @@ type Response = Partial<WheelofFortuneGambleXHRResponse>;
 
 const tombolaId = 60;
 
-/** Minimal stand-in for the jqXHR that `$.get` returns, resolved or rejected with `failStatus`. */
-function fakeJqXHR(failStatus?: string): unknown {
-    const xhr = {
-        done(cb: (resp: unknown) => void) {
-            if (!failStatus) {
-                cb({ saved: true });
-            }
-            return xhr;
-        },
-        fail(cb: (jqXHR: unknown, textStatus: string, error: unknown) => void) {
-            if (failStatus) {
-                cb(undefined, failStatus, new Error(failStatus));
-            }
-            return xhr;
-        },
-    };
-    return xhr;
-}
-
 describe('TombolaExporter', () => {
     const website = 'https://tw-calc.net';
 
     let get: jasmine.Spy;
     let track: jasmine.Spy;
     let warn: jasmine.Spy;
+    let setObject: jasmine.Spy;
     let wheelPrototype: { process: Function };
 
-    /**
-     * Wires the exporter up to a stand-in for the game's wheel of fortune. The stubbed
-     * `process` hands `response` straight to its callback, which is the seam the exporter
-     * patches itself into, so a call to `spin()` drives the real export path end to end.
-     */
     function setup(event: string, response: Response, exportFailure?: string): void {
         const polls: Array<() => void> = [];
 
-        get = jasmine.createSpy('get').and.callFake(() => fakeJqXHR(exportFailure));
+        // Exercise jQuery's actual success and failure callbacks without a network request.
+        const request = $.Deferred();
+        if (exportFailure) {
+            request.reject(undefined, exportFailure, new Error(exportFailure));
+        } else {
+            request.resolve({ saved: true });
+        }
+        get = jasmine.createSpy('get').and.returnValue(request);
         track = jasmine.createSpy('track');
         warn = jasmine.createSpy('warn');
+        setObject = jasmine.createSpy('setObject');
 
+        // Let the real wheel patch intercept the game's response before the callback runs.
         wheelPrototype = {
             process(_action: string, _data: WofData, callback: Function, context: WofContext) {
                 callback.call(context, response);
@@ -60,8 +48,7 @@ describe('TombolaExporter', () => {
             $: { get } as unknown as TheWestWindow['$'],
             Game: { sesData: { [event]: {} } },
             west: { wof: { WheelofFortune: { prototype: wheelPrototype } } },
-            // collect the polls rather than running them inline: wofPatch clears the interval
-            // from inside the callback, which is only initialised once setInterval has returned
+            // The patch needs the interval ID before its first poll can clear the timer.
             setInterval: ((fn: () => void) => {
                 polls.push(fn);
                 return 0;
@@ -75,7 +62,7 @@ describe('TombolaExporter', () => {
             new Mock<TWCalcStorage>({
                 has: () => true,
                 getObject: <T>() => ({}) as T,
-                setObject: Mock.ANY_FUNC,
+                setObject,
             }).Object,
             new Mock<Logger>({ log: Mock.ANY_FUNC, warn, error: Mock.ANY_FUNC }).Object,
             new Mock<Config>({ website }).Object,
@@ -84,8 +71,8 @@ describe('TombolaExporter', () => {
         );
 
         exporter.init();
-        // first poll: applies the wheel of fortune patch. The dotd patch is skipped because this
-        // window has no WofDotdCardgameWindow.
+
+        // Give each patch one chance to find its game window.
         polls.forEach(poll => poll());
     }
 
@@ -109,68 +96,95 @@ describe('TombolaExporter', () => {
     }
 
     it('exports level 0 for an un-enhanced octoberfest spin', () => {
-        // construction_id is 0 on every octoberfest spin, and 0 is also a real level here
-        setup('Octoberfest', { construction_id: 0, itemId: 2354000, itemEnhance: 0, failed: false });
+        // assemble
+        setup('Octoberfest', { construction_id: 0, itemId: 2354000, itemEnhance: 0, enhance: 25, failed: false });
 
+        // act
         spin('main', { enhance: 0, payid: 2 });
 
+        // assert
         expect(exportedSpin()).toEqual({ tombolaId, prize: 2354000, category: 0, level: 0 });
         expect(track).not.toHaveBeenCalled();
     });
 
+    it('keeps a prize locally without exporting a spin whose stake is unknown', () => {
+        // assemble
+        setup('Octoberfest', { construction_id: 0, itemId: 2354000, itemEnhance: 25 });
+
+        // act
+        spin('main', { payid: 2 });
+
+        // assert
+        expect(get).not.toHaveBeenCalled();
+        expect(track).toHaveBeenCalledTimes(1);
+        expect(setObject).toHaveBeenCalledOnceWith(StorageKey.tombola, {
+            [tombolaId]: { key: tombolaId, spins: { total: 1, free: 1 }, levels: { 1: { 2354000: 1 } } },
+        });
+    });
+
     it('exports the level from the response for an octoberfest bribe', () => {
-        // a bribe/upgrade carries no `enhance` in the request and reports it on the response
+        // assemble
         setup('Octoberfest', { outcome: { itemId: 54931000, itemEnhance: 25 }, enhance: 25, failed: false });
 
+        // act
         spin('bribe', { payid: 2 });
 
+        // assert
         expect(exportedSpin()).toEqual({ tombolaId, prize: 54931000, category: 1, level: 25 });
         expect(track).not.toHaveBeenCalled();
     });
 
     it('ignores construction_id, which is not a tombola level', () => {
+        // assemble
         setup('Independence', { construction_id: 3, itemId: 54931000, itemEnhance: 150, failed: false });
 
+        // act
         spin('main', { enhance: 0, payid: 2 });
 
+        // assert
         expect(exportedSpin()).toEqual({ tombolaId, prize: 54931000, category: 2, level: 0 });
     });
 
     it('prefers the request enhance over the one on the response', () => {
-        // the stake the spin was played at is the request's, so the response only stands in when
-        // the request carries none - as on a bribe
+        // assemble
         setup('Easter', { enhance: 800, itemId: 54931000, itemEnhance: 25, failed: false });
 
+        // act
         spin('main', { enhance: 25, payid: 2 });
 
+        // assert
         expect(exportedSpin()).toEqual({ tombolaId, prize: 54931000, category: 1, level: 25 });
     });
 
     it('keeps quiet about the parsererror an accepted export answers with', () => {
-        // the service replies with a script of its own instead of calling the jsonp callback jQuery
-        // generated, so every exported spin - this one included - is a parsererror to jQuery
+        // assemble
         setup('Octoberfest', { outcome: { itemId: 54931000, itemEnhance: 25 }, enhance: 25 }, 'parsererror');
 
+        // act
         spin('bribe', { payid: 2 });
 
+        // assert
         expect(exportedSpin()).toEqual({ tombolaId, prize: 54931000, category: 1, level: 25 });
         expect(track).not.toHaveBeenCalled();
         expect(warn).not.toHaveBeenCalled();
     });
 
     it('warns about an export the server turned down', () => {
-        // a rejected export is an HTTP error, which the script transport reports as `error`
+        // assemble
         setup('Octoberfest', { construction_id: 0, itemId: 2354000, itemEnhance: 0 }, 'error');
 
+        // act
         spin('main', { enhance: 0, payid: 2 });
 
+        // assert
         expect(warn).toHaveBeenCalled();
         expect(warn.calls.mostRecent().args).toContain('error');
         expect(track).not.toHaveBeenCalled();
     });
 
     it('migrates travelling fair stats, which have no spins stored', () => {
-        const setObject = jasmine.createSpy('setObject');
+        // assemble
+        setObject = jasmine.createSpy('setObject');
         const exporter = new TombolaExporter(
             { setInterval: () => 0, west: {} } as unknown as TheWestWindow,
             Object.create(
@@ -186,8 +200,10 @@ describe('TombolaExporter', () => {
             new Mock<ErrorTracker>().Object,
         );
 
+        // act
         exporter.init();
 
+        // assert
         expect(setObject.calls.mostRecent().args[1]).toEqual({
             1: { key: 1, spins: { total: 0, free: 0 }, levels: { 0: { 100: 2 } } },
         });

@@ -29,9 +29,12 @@ export class CraftViewFactory {
             title,
             loader: true,
             init: ({ loadCallback, options }) => {
+                // Only a product link requests a specific recipe.
                 if (!craftView || typeof options === 'undefined') {
                     return loadCallback();
                 }
+
+                // Scrolling needs the recipe's position after the game has laid out the tab.
                 setTimeout(() => {
                     this.errorTracker.execute(() => {
                         craftView?.show(options.showRecipe.id);
@@ -43,7 +46,7 @@ export class CraftViewFactory {
                 craftView?.destroy();
             },
             getMainDiv: (): JQuery => {
-                // called on every tab switch, unsubscribe the previous view from the bag changes
+                // A tab switch replaces the view, so the old recipes must stop observing the bag.
                 craftView?.destroy();
                 craftView = CraftView.of(
                     key,

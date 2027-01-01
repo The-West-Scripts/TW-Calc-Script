@@ -4,11 +4,12 @@ import { AlarmClock } from './components/notepad/alarm-clock';
 import { automaticLanguage, Language } from './components/language/language';
 import { BattleCalc } from './components/battle-calc/battle-calc';
 import { Birthday } from './components/birthday/birthday';
-import { Character, Game, GameScript, NotiBar, TheWestApi, TheWestWindow, tw2gui, WestUi } from './@types/the-west';
+import { Character, Game, GameScript, NotiBar, TheWestWindow, tw2gui, WestUi } from './@types/the-west';
 import { Chests } from './components/chests/chests';
 import { container } from 'tsyringe';
 import { Craft } from './components/craft/craft';
 import { DuelBar } from './components/duel-bar/duel-bar';
+import { ErrorTracker } from './components/error-tracker/error-tracker';
 import { Gui } from './components/gui/gui';
 import { Initializer } from './initializer';
 import { Logger } from './components/logger/logger';
@@ -129,39 +130,46 @@ describe('Initializer', () => {
         container.clearInstances();
     });
 
-    it('should catch errors in constructor', () => {
-        const initializer = dependencyContainer.resolve(Initializer);
-        updaterMock.extend({
-            init() {
-                throw new Error();
-            },
-        });
+    it('reports a synchronous error during startup', () => {
+        // assemble
+        const error = new Error('Language initialization failed');
+        const track = spyOn(ErrorTracker.prototype, 'track');
+        languageMock.extend({ init: jasmine.createSpy('init').and.throwError(error) });
 
-        expect(initializer).toBeTruthy();
+        // act
+        dependencyContainer.resolve(Initializer);
+
+        // assert
+        expect(track).toHaveBeenCalledOnceWith(error);
     });
 
-    it('should catch errors in init', () => {
-        const initializer = dependencyContainer.resolve(Initializer);
-        windowMock.extend({
-            TheWestApi: new Mock<TheWestApi>({
-                register() {
-                    throw new Error();
-                },
-            }).Object,
-        });
+    it('reports a failed API registration and continues loading the language pack', () => {
+        // assemble
+        const error = new Error('Registration failed');
+        const track = spyOn(ErrorTracker.prototype, 'track');
+        windowMock.extend({ TheWestApi: { register: jasmine.createSpy('register').and.throwError(error) } });
 
-        expect(initializer).toBeTruthy();
+        // act
+        dependencyContainer.resolve(Initializer);
+
+        // assert
+        expect(track).toHaveBeenCalledOnceWith(error, 'Initializer.registerApi');
+        expect(languageMock.Object.init).toHaveBeenCalledWith(automaticLanguage, jasmine.any(Function));
     });
 
+    // Both valid JSON with the wrong shape and malformed JSON must leave startup usable.
     for (const value of ['null', '{']) {
         it(`starts with defaults when saved settings are "${value}"`, () => {
+            // assemble
             const storage = dependencyContainer.resolve(Storage);
             storage.setString(StorageKey.settings, value);
             const warn = spyOn(Logger.prototype, 'warn');
             languageMock.extend({ init: (_locale, cb) => cb() });
 
+            // act
             const initializer = dependencyContainer.resolve(Initializer);
 
+            // assert
             expect(languageMock.Object.init).toHaveBeenCalledWith(automaticLanguage, jasmine.any(Function));
             expect(guiMock.Object.init).toHaveBeenCalled();
             expect(updaterMock.Object.init).toHaveBeenCalled();
@@ -172,6 +180,7 @@ describe('Initializer', () => {
     }
 
     it('starts with the saved language pack and preserves the other control values', () => {
+        // assemble
         windowMock.extend({
             MessageSuccess: jasmine.createSpy('MessageSuccess').and.returnValue({ show: () => undefined }),
         });
@@ -191,30 +200,41 @@ describe('Initializer', () => {
             },
         ]);
 
+        // act
         dependencyContainer.resolve(Initializer);
+
+        // assert
         expect(languageMock.Object.init).toHaveBeenCalledWith('sk_SK', jasmine.any(Function));
         expect(settings.get(SettingNumber.DuelBar)).toBe(2);
         expect(settings.get(SettingBoolean.Wardrobe)).toBeFalse();
     });
 
     it('registers immediately but renders the settings link with the loaded translation', () => {
+        // assemble
         const setGui = jasmine.createSpy('setGui');
         const register = jasmine.createSpy('register').and.returnValue({ setGui });
         windowMock.extend({ TheWestApi: { register } });
 
+        // act
         dependencyContainer.resolve(Initializer);
+
+        // assert
         expect(register).toHaveBeenCalledTimes(1);
         expect(setGui).not.toHaveBeenCalled();
 
+        // assemble
         languageMock.extend({ getTranslation: id => (id === 3 ? 'Nastavenia' : '') });
+
+        // act
         languageInitCallback();
 
+        // assert
         const content: JQuery = setGui.calls.mostRecent().args[0];
         expect(content.find('a[href*="settings"]').text()).toBe('Nastavenia');
     });
 
-    it('should initialize other components', () => {
-        dependencyContainer.resolve(Initializer);
+    it('waits for translations before starting the other components', () => {
+        // assemble
         const initFunctions = [
             guiMock,
             birthdayMock,
@@ -228,12 +248,19 @@ describe('Initializer', () => {
             craftMock,
         ].map(component => component.Object.init);
 
-        expect(languageMock.Object.init).toHaveBeenCalledWith(automaticLanguage, jasmine.any(Function));
-        initFunctions.forEach(fn => expect(fn).not.toHaveBeenCalled());
+        // act
+        dependencyContainer.resolve(Initializer);
 
-        expect(languageInitCallback).toBeDefined();
+        // assert
+        expect(languageMock.Object.init).toHaveBeenCalledWith(automaticLanguage, jasmine.any(Function));
+        // No feature should render with a partially loaded language pack.
+        initFunctions.forEach(init => expect(init).not.toHaveBeenCalled());
+
+        // act
         languageInitCallback();
 
-        initFunctions.forEach(fn => expect(fn).toHaveBeenCalled());
+        // assert
+        // Each feature should start exactly once when the pack is ready.
+        initFunctions.forEach(init => expect(init).toHaveBeenCalledTimes(1));
     });
 });

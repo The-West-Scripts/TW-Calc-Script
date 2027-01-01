@@ -27,15 +27,8 @@ export class Birthday implements Component {
 
     @CatchErrors('Birthday.init')
     init(): void {
-        if (!this.config.birthday.enabled) {
-            return;
-        }
-        // if user seen the popup this year, do not show it
-        if (this.isSeen()) {
-            return;
-        }
-
-        if (!this.isBirthdayToday()) {
+        // Show at most one greeting each year, even if the player reloads the game.
+        if (!this.config.birthday.enabled || this.isSeen() || !this.isBirthdayToday()) {
             return;
         }
 
@@ -56,6 +49,7 @@ export class Birthday implements Component {
     }
 
     private showBirthdayDialog(): void {
+        // Both dialog actions acknowledge the anniversary for the current year.
         const thisYear = new Date().getFullYear();
         const age = thisYear - this.date.getFullYear();
 

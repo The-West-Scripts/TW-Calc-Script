@@ -81,6 +81,7 @@ export class Initializer {
 
     @CatchErrors('Initializer.registerApi')
     registerApi(): GameScript | undefined {
+        // Advertise compatibility up to the version of the game currently running.
         const gameMin = '1.36';
         const gameMax = this.window.Game.version.toString();
         const { scriptShortName, scriptName, website, author, contributors } = this.config;
@@ -91,6 +92,7 @@ export class Initializer {
 
     @CatchErrors('Initializer.setGui')
     private setGui(api: GameScript): void {
+        // The scripts panel can open settings through the public API after bootstrap.
         const { website, githubUrl, discordUrl } = this.config;
         const links = this.window
             .$(
@@ -105,6 +107,7 @@ export class Initializer {
 
         const content = this.window.$(`<div></div>`).append(links);
 
+        // Keep the payment form out of builds where donations are disabled.
         if (this.config.donations) {
             content.append(`<div style="font-size: 16px; text-align: center; margin-bottom: 15px">
                     ${escapeHtml(this.language.getTranslation(261))}

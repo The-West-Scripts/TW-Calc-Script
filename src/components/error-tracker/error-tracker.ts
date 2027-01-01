@@ -28,23 +28,22 @@ export class ErrorTracker {
         this.errorLogWindow = new ErrorLogWindow(window, this, logger, language);
     }
 
-    private static isErrorNoficationVisible(error: Error): boolean {
-        return !(error instanceof InvisibleError);
-    }
-
     track(error: Error, component?: string): void {
+        // Keep all failures in the local log, even those that do not warrant a notification.
         this.logger.debug('tracking error...', error);
         this.log.push(error);
         this.logger.error(error);
-        // show error notification (if not an invisible error)
-        if (ErrorTracker.isErrorNoficationVisible(error)) {
+
+        // Background failures should not interrupt the player.
+        if (!(error instanceof InvisibleError)) {
             this.window.WestUi.NotiBar.add(
                 this.onGoingEntryFunction(this.window, this.language.getTranslation(256), () => {
                     this.errorWindow.show(error, component);
                 }),
             );
         }
-        // send to tw-calc net
+
+        // Include game and script versions so reports can be matched to the affected release.
         this.window.$.get(
             this.config.website + '/service/send-error',
             {
@@ -61,25 +60,19 @@ export class ErrorTracker {
         );
     }
 
-    /**
-     * Wrap function in other function and catch errors if they are thrown within it.
-     * @param fn
-     */
     catchErrors<F extends Function>(fn: F): F {
+        // The game supplies the callback receiver, which may differ from this tracker.
         const errorTracker = this;
         return function (this: any, ...args: any[]) {
             return errorTracker.execute(() => fn.apply(this, args));
         } as any;
     }
 
-    /**
-     * Execute a function immediately and catch errors.
-     * @param fn
-     */
     execute<T>(fn: () => T, message?: string): T | undefined {
+        // Isolate a failing component without losing its original stack or caller context.
         try {
             return fn();
-        } catch (e: any) {
+        } catch (e) {
             let error = asErrorObject(e);
             if (typeof message === 'string') error = wrapError(error, message);
             this.track(error);
@@ -93,8 +86,8 @@ export class ErrorTracker {
 }
 
 function toString(error: Error): string {
-    // Trim the length to 1024 because of URL length limitation
-    return `${error.toString()}\n${error.stack}`.substr(0, 1024);
+    // Leave room for the other query parameters in the JSONP request URL.
+    return `${error.toString()}\n${error.stack}`.slice(0, 1024);
 }
 
 function onGoingEntry(window: TheWestWindow, tooltip: string, cb: () => void): OnGoingEntry {

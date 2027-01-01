@@ -8,9 +8,8 @@ import { inject, singleton } from 'tsyringe';
 import { Language } from '../language/language';
 import { Logger } from '../logger/logger';
 import { NearestJobs } from '../nearest-jobs/nearest-jobs';
-import { NearestJobsBarPosition } from '../nearest-jobs/nearest-jobs.types';
 import { nearestJobsIcon } from './nearest-jobs.icon';
-import { SettingBoolean, SettingNumber } from '../settings/settings.types';
+import { SettingBoolean } from '../settings/settings.types';
 import { Settings } from '../settings/settings';
 import { TheWestWindow } from '../../@types/the-west';
 import { twCalcIcon } from './tw-calc.icon';
@@ -37,7 +36,7 @@ export class Gui implements Component {
         private readonly bankFeesCalculator: BankFeesCalculator,
         public readonly errorTracker: ErrorTracker,
     ) {
-        // renamed from TWCalcButtons
+        // Group the script's shortcuts in one native menu section.
         this.uiMenuContainer = this.window.$('<div class="ui_menucontainer" id="TWCalc_Buttons"></div>');
     }
 
@@ -53,7 +52,8 @@ export class Gui implements Component {
     }
 
     @CatchErrors('Gui.initUiMenu')
-    private initUiMenu() {
+    private initUiMenu(): void {
+        // The calculator, job picker and wardrobe can be enabled independently.
         if (this.settings.get(SettingBoolean.WestCalc)) {
             const westCalcButton = this.window
                 .$(
@@ -68,7 +68,8 @@ export class Gui implements Component {
             this.uiMenuContainer.append(westCalcButton);
         }
 
-        if (this.settings.get(SettingNumber.NearestJobsBar) === NearestJobsBarPosition.right) {
+        // The right-hand position uses a picker instead of a horizontal job bar.
+        if (this.nearestJobs.isPosition('right')) {
             const nearestJobsButton = this.window
                 .$(
                     `<div class="menulink" title="${this.language.getTranslation(
@@ -100,7 +101,8 @@ export class Gui implements Component {
             this.uiMenuContainer.append(wardrobeButton);
         }
 
-        this.window.$(this.uiMenuContainer).append('<div class="menucontainer_bottom"></div>');
+        // Close the native menu frame after all enabled shortcuts.
+        this.uiMenuContainer.append('<div class="menucontainer_bottom"></div>');
         this.window.$('#ui_menubar').append(this.uiMenuContainer);
     }
 
@@ -112,12 +114,12 @@ export class Gui implements Component {
         }
         const { $ } = this.window;
 
-        // remove that hanging premium thing
+        // The game can reinsert the purchase banner over the top bar.
         setInterval(() => {
             this.window.$('.first-purchase').remove();
         }, 500);
 
-        // put top bar lower when there is a game event
+        // Leave room for the event currency counter when present.
         const posTop = $('div.custom_unit_counter').length ? 58 : 44;
         const topBar = $(
             `<div id="TWCalc_TopBar" style="
@@ -134,31 +136,32 @@ export class Gui implements Component {
                     -o-transform: translateX(-50%);
                     transform: translateX(-50%);"></div>`,
         );
-        // append to user interface
-        this.window.$('#user-interface').append(topBar);
+
+        // Jobs sit above opponents at the top of the screen.
+        $('#user-interface').append(topBar);
 
         if (this.nearestJobs.isPosition('up')) {
             this.logger.log('add the nearest jobs bar up');
-            const nearestJobsDiv = this.window.$('<div></div>');
-            this.window.$(topBar).append(nearestJobsDiv);
+            const nearestJobsDiv = $('<div></div>').appendTo(topBar);
             this.nearestJobs.bar.appendTo(nearestJobsDiv);
         }
 
         if (this.duelBar.isPosition('up')) {
             this.logger.log('add duel bar up');
-            const duelBarDiv = this.window.$('<div></div>');
-            this.window.$(topBar).append(duelBarDiv);
+            const duelBarDiv = $('<div></div>').appendTo(topBar);
             this.duelBar.appendTo(duelBarDiv);
         }
     }
 
     @CatchErrors('Gui.initBottomBar')
-    private initBottomBar() {
+    private initBottomBar(): void {
+        // Only track the dock height when at least one bar uses it.
         const initBottomBar = this.nearestJobs.isPosition('down') || this.duelBar.isPosition('down');
         if (!initBottomBar) {
             return;
         }
 
+        const { $ } = this.window;
         const bottomBar = $(
             `<div id="TWCalc_BottomBar" style="
                     left: 50%;
@@ -172,33 +175,30 @@ export class Gui implements Component {
                     position: absolute;
                     bottom: 97px;"></div>`,
         );
-        // append to bottom bar
-        this.window.$('#ui_bottombar').append(bottomBar);
+        $('#ui_bottombar').append(bottomBar);
 
+        // Replace rather than queue animations when the dock changes during a transition.
         setInterval(() => {
-            // stop animation if there is any
-            this.window.$(bottomBar).stop();
-            // start the new animation
-            this.window.$(bottomBar).animate({ bottom: getBottomBarPositionY(this.window) }, 500);
+            bottomBar.stop().animate({ bottom: getBottomBarPositionY(this.window) }, 500);
         }, 500);
 
+        // Reverse the top-bar order so jobs stay closest to the screen edge.
         if (this.duelBar.isPosition('down')) {
-            this.logger.log('add duel bar up');
-            const duelBarDiv = this.window.$('<div></div>');
-            this.window.$(bottomBar).append(duelBarDiv);
+            this.logger.log('add duel bar down');
+            const duelBarDiv = $('<div></div>').appendTo(bottomBar);
             this.duelBar.appendTo(duelBarDiv);
         }
 
         if (this.nearestJobs.isPosition('down')) {
             this.logger.log('add the nearest jobs bar down');
-            const nearestJobsDiv = this.window.$('<div></div>');
-            this.window.$(bottomBar).append(nearestJobsDiv);
+            const nearestJobsDiv = $('<div></div>').appendTo(bottomBar);
             this.nearestJobs.bar.appendTo(nearestJobsDiv);
         }
     }
 
     @CatchErrors('Gui.initCraftButton')
     private initCraftButton(): void {
+        // Keep the game's default action for players without a profession.
         const hasProfession = this.window.Character.professionId != null;
 
         if (this.settings.get(SettingBoolean.MenuCraftButton) && hasProfession) {
@@ -213,14 +213,11 @@ export class Gui implements Component {
 }
 
 function getBottomBarPositionY(window: TheWestWindow) {
-    let posY = (window.$('#ui_bottombar').height() || 0) + 5 + 14 + (window.$('.friendsbar').height() || 0);
-    // windows tabs are not opened
-    if ($('#ui_windowdock').css('display') == 'none' || $('.windowbar_frames').html() == '') {
-        posY += 15;
-    } else {
-        posY += 47;
-    }
-    return posY;
+    // An empty or hidden window dock needs less clearance above the friends bar.
+    const { $ } = window;
+    const emptyDock = $('#ui_windowdock').css('display') === 'none' || $('.windowbar_frames').html() === '';
+    const dockHeight = emptyDock ? 15 : 47;
+    return ($('#ui_bottombar').height() || 0) + 5 + 14 + ($('.friendsbar').height() || 0) + dockHeight;
 }
 
 function rightMenuButtonLogicMouseOver($: JQueryStatic) {

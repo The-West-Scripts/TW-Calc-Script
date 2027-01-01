@@ -17,7 +17,6 @@ export class Logger {
     }
 
     log(...args: any[]): void {
-        // log is disabled in the production
         if (this.canShowLogs()) {
             this.print('log', args);
         }
@@ -28,17 +27,18 @@ export class Logger {
     }
 
     debug(...args: any[]): void {
-        // debug is disabled in the production
         if (this.canShowLogs()) {
             this.print('debug', args);
         }
     }
 
     private canShowLogs(): boolean {
+        // Production hides routine logs unless the player opts in; warnings and errors stay visible.
         return this.config.env !== 'prod' || this.isDebugEnabled();
     }
 
     private isDebugEnabled(): boolean {
+        // A stored flag persists across reloads; the URL flag applies only to this page.
         if (this.storage.has(StorageKey.debug)) {
             return true;
         }
@@ -46,6 +46,7 @@ export class Logger {
     }
 
     private print(method: LogMethod, args: any[]): void {
+        // Prefix the first string without coercing inspectable objects into text.
         if (typeof args[0] === 'string') {
             args[0] = `${this.getMessagePrefix()} ${args[0]}`;
         } else {

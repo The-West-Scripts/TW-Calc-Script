@@ -28,9 +28,9 @@ export class WestCalcWindow extends TW2Window<WestCalcWindowTab> {
         tombolaViewFactory: TombolaViewFactory,
         settingsView: SettingsView,
     ) {
-        // renamed from "TWCalc_window"
         super('TWCalcWindow', errorTracker, window, language, logger, { title: 'The-West Calc', fitContent: true });
-        // add views
+
+        // Registration order makes the notepad the default tab.
         this.addView(notepadView);
         this.addView(importerView);
         this.addView(characterView);
@@ -49,15 +49,15 @@ export class WestCalcWindow extends TW2Window<WestCalcWindowTab> {
     openSettings(highlight?: Setting): void {
         this.open({ tab: WestCalcWindowTab.Settings });
 
-        if (highlight) {
-            setTimeout(() => {
-                this.getMainDiv()
-                    .find('#TWCalc_Settings_' + highlight)
-                    .css({
-                        'background-color': 'rgb(255 255 0 / 0.5)',
-                        'font-weight': 'bold',
-                    });
-            });
-        }
+        // A shortcut from a bar points to its setting once the tab has rendered.
+        if (!highlight) return;
+        setTimeout(() => {
+            this.getMainDiv()
+                .find('#TWCalc_Settings_' + highlight)
+                .css({
+                    'background-color': 'rgb(255 255 0 / 0.5)',
+                    'font-weight': 'bold',
+                });
+        });
     }
 }

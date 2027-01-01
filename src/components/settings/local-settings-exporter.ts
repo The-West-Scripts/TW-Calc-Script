@@ -7,7 +7,8 @@ import { TheWestWindow } from '../../@types/the-west';
 
 @singleton()
 export class LocalSettingsExporter {
-    private exportable: StorageKey[] = [
+    // Back up the player's data, not transient caches and debug flags.
+    private readonly exportable: StorageKey[] = [
         StorageKey.alarmClock,
         StorageKey.battleCalc,
         StorageKey.ownCalc,
@@ -26,27 +27,40 @@ export class LocalSettingsExporter {
     ) {}
 
     public setSettings(serializedSettings: string): boolean {
+        // The dialog must not reload the page if the import failed.
         try {
             this.setSerializedSettings(serializedSettings);
+            return true;
         } catch (e) {
             this.logger.error(e);
             this.window.MessageError(this.language.getTranslation(233)).show();
             return false;
         }
-        return true;
     }
 
-    public setSerializedSettings(serializedSettings: string) {
-        const settings = JSON.parse(serializedSettings);
+    public getSerializedExportableSettings(): string {
+        // Missing settings should not overwrite existing values on the destination.
+        const settings = this.exportable
+            .filter(key => this.storage.has(key))
+            .map(key => ({ key, value: this.storage.getString(key) }));
+        return JSON.stringify(settings);
+    }
+
+    private setSerializedSettings(serializedSettings: string): void {
+        // Reject an invalid envelope before overwriting any settings.
+        const settings: unknown = JSON.parse(serializedSettings);
         if (!Array.isArray(settings)) throw new Error('Array expected!');
+
         let failures = settings.length;
+        // Validate entries independently so a malformed item does not block the rest of the backup.
         for (const item of settings) {
             if (typeof item !== 'object' || item === null) {
                 this.logger.warn('Object expected!');
                 continue;
             }
-            const key = item['key'];
-            const value = item['value'];
+
+            // Backups store raw strings, even for values that contain serialized objects.
+            const { key, value } = item;
             if (!this.isValidKey(key)) {
                 this.logger.warn('Invalid key!', item);
                 continue;
@@ -58,28 +72,16 @@ export class LocalSettingsExporter {
             this.storage.setString(key, value);
             failures--;
         }
-        if (!failures) {
-            this.window.MessageSuccess(this.language.getTranslation(165)).show();
-        } else {
+
+        // Report partial imports separately from fully restored backups.
+        if (failures) {
             this.window.MessageHint(`${this.language.getTranslation(234)} (${failures})`).show();
+            return;
         }
-    }
-
-    public getSerializedExportableSettings(): string {
-        return JSON.stringify(this.getExportableSettings());
-    }
-
-    private getExportableSettings(): { key: StorageKey; value: string }[] {
-        return this.exportable
-            .filter(storageKey => this.storage.has(storageKey))
-            .map(storageKey => ({
-                key: storageKey,
-                value: this.storage.getString(storageKey),
-            }));
+        this.window.MessageSuccess(this.language.getTranslation(165)).show();
     }
 
     private isValidKey(value: unknown): value is StorageKey {
-        if (typeof value != 'string') return false;
-        return Object.values(StorageKey).includes(value as StorageKey);
+        return Object.values(StorageKey).some(key => key === value);
     }
 }

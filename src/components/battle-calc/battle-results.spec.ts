@@ -6,6 +6,7 @@ import { Mock } from 'ts-mocks';
 
 describe('Battle results', () => {
     it('updates both sides and totals without changing the other tab', () => {
+        // assemble
         const language = new Mock<Language>({ getTranslation: id => (id === 252 ? 'HP' : '') }).Object;
         const character = getBattleResults($, new Config(), language);
         const calculator = getBattleResults($, new Config(), language);
@@ -15,15 +16,18 @@ describe('Battle results', () => {
             health: 450,
             damage: 50,
         };
-        updateBattleResults(character, output, language);
-        updateBattleResults(calculator, output, language);
-        updateBattleResults(calculator, { ...output, health: 500, damage: 60 }, language);
-
         const values = (root: JQuery) =>
             root
                 .find('b')
                 .toArray()
                 .map(element => element.textContent);
+
+        // act
+        updateBattleResults(character, output, language);
+        updateBattleResults(calculator, output, language);
+        updateBattleResults(calculator, { ...output, health: 500, damage: 60 }, language);
+
+        // assert
         expect(values(character)).toEqual(['21', '32', '43 (+4)', '54', '65', '76 (+8)', '450 HP', '50']);
         expect(values(calculator).slice(-2)).toEqual(['500 HP', '60']);
     });

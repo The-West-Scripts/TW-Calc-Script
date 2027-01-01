@@ -10,7 +10,6 @@ import { TheWestWindow } from '../../@types/the-west';
 import { TW2WindowView } from '../tw2-window/tw2-window.types';
 import { WardrobeWearable } from './wardrobe-view.types';
 import { WardrobeWindowTab } from './wardrobe-window.types';
-import { WearableConfig } from './wearable-view.types';
 import { WearableViewFactory } from './wearable-view-factory';
 
 @singleton()
@@ -24,34 +23,25 @@ export class WardrobeView {
         public readonly errorTracker: ErrorTracker,
     ) {
         this.errorTracker.execute(() => {
-            // convert old wardrobe structure, to the new one
-            if (this.storage.has(StorageKey.wardrobe)) {
-                const object = this.storage.getObject(StorageKey.wardrobe);
-                // we need to convert to new structure when any item is array
-                // in new structure wardrobe is array of objects
-                if (Array.isArray(object) && object.length > 0 && Array.isArray(object[0])) {
-                    const newWardrobe: Array<WardrobeWearable> = object.map((obj, i) => {
-                        const items = [];
-                        // on first indexes are item ids, last index is name
-                        for (let i = 0; i < obj.length - 1; i++) {
-                            if (obj[i]) {
-                                items.push(obj[i]);
-                            }
-                        }
-                        return { id: i, items, name: obj[obj.length - 1] };
-                    });
-                    this.storage.setObject<Array<WardrobeWearable>>(StorageKey.wardrobe, newWardrobe);
-                }
-            }
+            // Legacy outfits are arrays; current saves already have named fields and stable IDs.
+            const outfits = this.storage.getObject<unknown>(StorageKey.wardrobe, []);
+            if (!Array.isArray(outfits) || !Array.isArray(outfits[0])) return;
+
+            // Keep each outfit's original position as its ID, including the first set at zero.
+            const wardrobe = outfits.map((outfit, id) => {
+                // The last entry is the name. Empty equipment slots have no item to restore.
+                const items = outfit.slice(0, -1).filter(Boolean);
+                return { id, items, name: outfit[outfit.length - 1] };
+            });
+            this.setList(wardrobe);
         });
     }
 
     @CatchErrors('WardrobeView.addWear')
     private addWardrobeWearable(name: string): WardrobeWearable {
         const { Wear, MessageSuccess } = this.window;
-        const items = Object.values(Wear.wear).map(item => {
-            return item.obj.item_id;
-        });
+        // Save the equipped item IDs, not the game's mutable inventory objects.
+        const items = Object.values(Wear.wear).map(item => item.obj.item_id);
         const wearable: WardrobeWearable = {
             id: Date.now(),
             name: name,
@@ -59,7 +49,7 @@ export class WardrobeView {
         };
         const list = this.getList();
         list.push(wearable);
-        this.storage.setObject<Array<WearableConfig>>(StorageKey.wardrobe, list);
+        this.setList(list);
         this.logger.log('set wardrobe to', list);
         MessageSuccess(this.language.getTranslation(165)).show();
         return wearable;
@@ -86,26 +76,13 @@ export class WardrobeView {
                         .addButton(this.language.getTranslation(162))
                         .show();
                 },
-                list: () => {
-                    return this.getList().map(({ id, name }) => ({ id, name }));
-                },
+                list: () => this.getList().map(({ id, name }) => ({ id, name })),
                 rename: (id, name) => this.setList(renameSet(this.getList(), id, name)),
                 remove: (id: number) => {
                     const newList = this.getList().filter(obj => obj.id !== id);
                     this.setList(newList);
                 },
-                show: (id: number) => {
-                    const list = this.getList();
-                    const obj = list.find(obj => obj.id === id);
-                    if (!obj) {
-                        return null;
-                    }
-                    return {
-                        id: id,
-                        name: obj.name,
-                        items: obj.items,
-                    };
-                },
+                show: id => this.getList().find(outfit => outfit.id === id) ?? null,
             },
         );
     }

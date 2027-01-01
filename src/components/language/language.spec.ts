@@ -39,34 +39,58 @@ describe('Language', () => {
     }
 
     it('reuses a fresh pack only for the same language, including after returning to automatic', () => {
+        // assemble
         start('de_DE').loadPack({ lang_3: 'Einstellungen' });
-        expect(start('de_DE').getTranslation(3)).toBe('Einstellungen');
 
+        // act
+        const german = start('de_DE');
+
+        // assert
+        expect(german.getTranslation(3)).toBe('Einstellungen');
+
+        // assemble
         start(automaticLanguage).loadPack({ lang_3: 'Nastavenia' });
-        expect(start('sk_SK').getTranslation(3)).toBe('Nastavenia');
+
+        // act
+        const slovak = start('sk_SK');
+
+        // assert
+        expect(slovak.getTranslation(3)).toBe('Nastavenia');
         expect(requests).toEqual(['de_DE', 'sk_SK']);
     });
 
     it('allows English to override the game language even with an untagged cache', () => {
+        // assemble
         storage.setObject(StorageKey.languagePack, { lang_3: 'Nastavenia' });
         storage.setString(StorageKey.languagePackLastUpdate, new Date().toISOString());
 
+        // act
         start('en_US');
 
+        // assert
         expect(requests).toEqual(['en_US']);
     });
 
     it('does not reuse a cached Brazilian Portuguese pack when European Portuguese is selected', () => {
+        // assemble
         start(automaticLanguage, 'pt_BR').loadPack({ lang_3: 'Configurações' });
+
+        // act
         start('pt_PT', 'pt_BR');
 
+        // assert
         expect(requests).toEqual(['pt_BR', 'pt_PT']);
     });
 
     it('ignores an unsupported preference and falls back to English for an unsupported game language', () => {
+        // assemble
+        // The start fixture defaults to a Slovak world with an empty cache.
+
+        // act
         start('unknown');
         start(automaticLanguage, 'en_DK');
 
+        // assert
         expect(requests).toEqual(['sk_SK', 'en_US']);
     });
 });

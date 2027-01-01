@@ -8,6 +8,7 @@ import { TheWestWindow, tw2gui } from '../../@types/the-west';
 
 describe('LocalSettingsExporterWindow', () => {
     it('overwrites the settings only after the user confirms', () => {
+        // assemble
         const buttons: Record<string, (() => void) | undefined> = {};
         const dialog = {
             addButton: (text: string, callback?: () => void) => {
@@ -33,11 +34,19 @@ describe('LocalSettingsExporterWindow', () => {
             new Mock<LocalSettingsExporter>({ setSettings }).Object,
         );
 
-        exporterWindow['importSettings']({ getContent: () => '[]' } as tw2gui.Textarea);
+        const textarea = new Mock<tw2gui.Textarea>({ getContent: () => '[]' }).Object;
+
+        // act
+        exporterWindow['importSettings'](textarea);
+
+        // assert
         expect(setSettings).not.toHaveBeenCalled();
         expect(Object.keys(buttons)).toEqual(['ok', 'cancel']);
 
+        // act
         buttons['ok']?.();
+
+        // assert
         expect(setSettings).toHaveBeenCalledOnceWith('[]');
     });
 });

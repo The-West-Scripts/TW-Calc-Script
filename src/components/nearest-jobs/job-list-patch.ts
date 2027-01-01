@@ -1,16 +1,9 @@
-import { hidTasks } from './hid-tasks';
+import { HiddenTasksWindow, hidTasks } from './hid-tasks';
 import { Logger } from '../logger/logger';
 import { TheWestWindow } from '../../@types/the-west';
 
-export interface HiddenTasksWindow extends TheWestWindow {
-    hidTasks?: Record<number, any>;
-}
-
-/**
- * Path the original game so job list get items returns hidden items.
- * @param window
- */
 export function jobListMonkeyPatch(logger: Logger, window: TheWestWindow): void {
+    // Both job lookups must agree about products missing from the game's public list.
     hidTasks(logger, window);
     jobListDropsItemPatch(window);
     jobListGetJobsIdsByItemIdPatch(window);
@@ -21,7 +14,8 @@ function jobListDropsItemPatch(window: HiddenTasksWindow): void {
     const { JobList } = window;
     const originalFn = JobList.dropsItem;
     JobList.dropsItem = function (itemId: number) {
-        return (window.hidTasks && !!window.hidTasks[itemId / 1000]) || originalFn.apply(this, [itemId]);
+        // Hidden products are indexed by base ID rather than the full item ID.
+        return !!window.hidTasks?.[itemId / 1000] || originalFn.call(this, itemId);
     };
 }
 
@@ -29,17 +23,15 @@ function jobListGetJobsIdsByItemIdPatch(window: HiddenTasksWindow): void {
     const { JobList, ItemManager } = window;
     const originalFn = JobList.getJobsIdsByItemId;
     JobList.getJobsIdsByItemId = function (itemId: number) {
-        const hidItemTasks = window['hidTasks'] && window['hidTasks'][itemId / 1000];
-        if (hidItemTasks && ItemManager.get(itemId).spec_type != 'mapdrop') {
-            const jobs: Array<number> = [];
-            // Nod idea how it is working, need to reverse engineer that later (and fix the structure of hidItems)
-            for (const jobId in hidItemTasks) {
-                if (hidItemTasks.hasOwnProperty(jobId) && Number(jobId) <= 205) {
-                    jobs.push(Number(jobId));
-                }
-            }
-            return jobs;
+        // The game's own lookup still handles ordinary products and map drops.
+        const hidden = window.hidTasks?.[itemId / 1000];
+        if (!hidden || ItemManager.get(itemId).spec_type === 'mapdrop') {
+            return originalFn.call(this, itemId);
         }
-        return originalFn.apply(this, [itemId]);
+
+        // Keep the legacy job ID range and exclude nonnumeric requirement keys such as inv and eq.
+        return Object.keys(hidden)
+            .map(Number)
+            .filter(jobId => jobId <= 205);
     };
 }

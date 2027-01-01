@@ -23,33 +23,27 @@ export function CatchErrors<TargetObject extends Component = Component>(
 export function CatchErrors<TargetObject extends Component = Component>(
     parameter?: string | CatchErrorsOptions<TargetObject>,
 ): CatchErrors<TargetObject> {
-    let component: string | undefined = undefined;
-    let callback: ((object: TargetObject) => void) | undefined = undefined;
-
-    if (typeof parameter === 'string') {
-        component = parameter;
-    } else if (typeof parameter !== 'undefined') {
-        ({ component, callback } = parameter);
-    }
+    // The short form names the component without a recovery callback.
+    const { component, callback } = typeof parameter === 'string' ? { component: parameter } : (parameter ?? {});
 
     return function (_: TargetObject, __: string | symbol, descriptor: PropertyDescriptor) {
         const originalMethod = descriptor.value;
 
-        descriptor.value = function (this: TargetObject) {
+        // Preserve the method's receiver and return value on the normal path.
+        descriptor.value = function (this: TargetObject, ...args: unknown[]) {
             try {
-                return originalMethod.bind(this, ...Array.from(arguments))();
-            } catch (e: any) {
-                const error = asErrorObject(e);
-                this.errorTracker.track(error, component);
+                return originalMethod.apply(this, args);
+            } catch (error) {
+                this.errorTracker.track(asErrorObject(error), component);
+            }
 
-                if (typeof callback !== 'undefined') {
-                    try {
-                        callback(this);
-                    } catch (e: any) {
-                        const componentCallback = component ? `${component}.errorCallback` : 'errorCallback';
-                        this.errorTracker.track(asErrorObject(e), componentCallback);
-                    }
-                }
+            // Report a failure in recovery separately from the original error.
+            if (!callback) return;
+            try {
+                callback(this);
+            } catch (error) {
+                const componentCallback = component ? `${component}.errorCallback` : 'errorCallback';
+                this.errorTracker.track(asErrorObject(error), componentCallback);
             }
         };
 
@@ -58,15 +52,19 @@ export function CatchErrors<TargetObject extends Component = Component>(
 }
 
 export function asErrorObject(error: unknown): Error {
+    // Preserve the original stack and subclasses such as InvisibleError.
     if (error instanceof Error) {
         return error;
     }
+
+    // Game callbacks can throw plain objects with useful message fields.
     if (typeof error === 'object') {
         try {
             return new Error(JSON.stringify(error));
-        } catch (_) {
-            // pass
+        } catch {
+            // Circular objects cannot be serialized; report their string representation instead.
+            return new Error(String(error));
         }
     }
-    return new Error(String(error).toString());
+    return new Error(String(error));
 }

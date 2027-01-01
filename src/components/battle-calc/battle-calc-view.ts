@@ -41,11 +41,13 @@ export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Compone
 
     @CatchErrors('BattleCalcView.calculate')
     private calculate(): void {
+        // A tab opened before the core loads shows a message instead of result fields.
         const battleCalcDiv = this.window.$('#BattleCalc');
         if (!battleCalcDiv.length) {
             return;
         }
 
+        // Group the flat form values into the skill, weapon and bonus inputs expected by the core.
         const {
             charClass,
             premium,
@@ -89,8 +91,8 @@ export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Compone
             },
         };
 
+        // Unlike the character tab, this simulation must not include equipped items.
         this.logger.log('calculating battle calc based on input...', input);
-        // TODO: add a checkbox to use player's actual wear
         const output = this.battleCalc.getInstance().coreCalc(input, false);
         this.logger.log('battle calc calculation finished', output);
         updateBattleResults(battleCalcDiv, output, this.language);
@@ -98,6 +100,7 @@ export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Compone
 
     @CatchErrors('BattleCalcView.getCachedInput')
     private getCachedInput(): BattleCalcViewInput {
+        // Older saved forms may be missing fields added in later versions.
         const defaultInput: BattleCalcViewInput = {
             health: 0,
             dodge: 0,
@@ -129,12 +132,13 @@ export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Compone
 
     getMainDiv(): JQuery {
         const { west, $ } = this.window;
+        // Reopening the tab can recover from a failed background load.
         if (!this.battleCalc.isAvailable()) {
-            // kick off a (re)load in the background so reopening this window recovers it
             this.battleCalc.load();
             return $(`<div>${this.language.getTranslation(241)}</div>`);
         }
 
+        // Give each group the same control column so labels can wrap independently.
         const inputs = $('<div></div>').css({ display: 'grid', gap: 4 });
         const addGroup = (title: number) => {
             const fields = $('<div></div>').css({
@@ -161,6 +165,7 @@ export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Compone
             leadership: this.language.getTranslation(5),
         };
 
+        // Each skill uses the same key for its saved value and its label target.
         Object.entries(skills).forEach(([key, label]) => {
             skillsFrame.append(
                 $('<label></label>').attr('for', `TWCalc_Battle_${key}`).text(label),
@@ -168,6 +173,7 @@ export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Compone
             );
         });
 
+        // Keep both weapon damage limits in a single row.
         const characterFrame = addGroup(32);
         characterFrame.append(
             $('<label for="TWCalc_Battle_level"></label>').text(this.language.getTranslation(30)),
@@ -182,6 +188,7 @@ export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Compone
                 ),
         );
 
+        // The core expects class identifiers rather than their translated names.
         const characterCombobox = new west.gui.Combobox<string>('TWCalc_Character').setWidth(comboWidth);
         characterFrame.append(
             $('<span></span>').text(this.language.getTranslation(46)),
@@ -196,6 +203,7 @@ export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Compone
                 .getMainDiv(),
         );
 
+        // Position IDs distinguish fort locations that share the same displayed level.
         const placeCombobox = new west.gui.Combobox<number>('TWCalc_Place').setWidth(comboWidth);
         characterFrame.append(
             $('<span></span>').text(this.language.getTranslation(18)),
@@ -224,6 +232,7 @@ export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Compone
             premium: this.language.getTranslation(2),
             charTower: this.language.getTranslation(20),
         };
+        // Restore each switch before registering the callback that saves changes.
         Object.entries(checkBoxes).forEach(([key, label]) => {
             const checkBox = new west.gui.Checkbox('').setId(key).setSelected(this.getCachedInputValue(key));
             checkBox.setCallback(this.onInputChange(key, () => checkBox.isSelected()));
@@ -238,6 +247,7 @@ export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Compone
             damageBonus: this.language.getTranslation(141),
         };
 
+        // Unlike skill points, each bonus can include a fractional value.
         Object.entries(bonuses).forEach(([key, label]) => {
             bonusesFrame.append(
                 $('<label></label>').attr('for', `TWCalc_Battle_${key}`).text(label),
@@ -245,6 +255,7 @@ export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Compone
             );
         });
 
+        // Keep the results visible while the player scrolls through the inputs.
         return $('<div id="BattleCalc"></div>')
             .css({ display: 'grid', gridTemplateColumns: '54% 1fr', gap: 20, height: '100%' })
             .append(
@@ -265,6 +276,7 @@ export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Compone
             .setValue(this.getCachedInputValue(key))
             .addKeyUpListener(
                 this.onInputChange<number>(key, () => {
+                    // Accept either decimal separator without passing a partial number to the core.
                     const value = Number(input.getValue().replace(/,/, '.'));
                     if ((isIntegerOnly && !Number.isInteger(value)) || !Number.isFinite(value)) {
                         return 0;
@@ -277,6 +289,7 @@ export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Compone
 
     private onInputChange<T extends string | boolean | number>(key: string, getValue: () => T) {
         return () => {
+            // Calculation reads from storage, so save the changed field first.
             this.errorTracker.execute(() => {
                 this.setCachedInputValue(key, getValue());
                 this.calculate();

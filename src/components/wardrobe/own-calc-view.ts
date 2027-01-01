@@ -1,5 +1,5 @@
 import { CatchErrors } from '../error-tracker/catch-errors';
-import { CharacterSkills, SkillKey, TheWestWindow, WearSlotKey } from '../../@types/the-west';
+import { CharacterSkills, SkillKey, TheWestWindow } from '../../@types/the-west';
 import { ErrorTracker } from '../error-tracker/error-tracker';
 import { getIconButton } from '../tw2-window/icon-button';
 import { getViewName, renameSet } from './wearable-view';
@@ -25,26 +25,19 @@ export class OwnCalcView {
         public readonly errorTracker: ErrorTracker,
     ) {
         this.errorTracker.execute(() => {
-            // convert old wardrobe structure, to the new one
-            if (this.storage.has(StorageKey.ownCalc)) {
-                const object = this.storage.getObject<Array<OwnCalcWearable> | Array<OwnCalcWearableV1>>(
-                    StorageKey.ownCalc,
-                );
-                // we need to convert to new structure when, there is no config property
-                if (isWearableV1(object)) {
-                    const newOwnCalc: Array<OwnCalcWearable> = object.map((obj, i) => {
-                        const { name, ...config } = obj;
-                        return { id: i, name, config };
-                    });
-                    this.storage.setObject<Array<OwnCalcWearable>>(StorageKey.ownCalc, newOwnCalc);
-                }
-            }
+            // Legacy sets stored skill weights next to the name and had no ID.
+            const sets = this.storage.getObject<OwnCalcWearable[] | OwnCalcWearableV1[]>(StorageKey.ownCalc, []);
+            if (!isWearableV1(sets)) return;
+
+            // Preserve list order and assign each existing set its original position as an ID.
+            this.setList(sets.map(({ name, ...config }, id) => ({ id, name, config })));
         });
     }
 
     @CatchErrors('OwnCalcView.showAddOwnCalcDialog')
     private showAddOwnCalcDialog(callback: (id: number) => void): void {
         const { west, CharacterSkills } = this.window;
+        // The controls edit a draft until the player confirms the dialog.
         const config = getSkillsConfig(CharacterSkills);
 
         const input = new west.gui.Textfield().setWidth(440).setPlaceholder(this.language.getTranslation(157));
@@ -100,7 +93,7 @@ export class OwnCalcView {
         };
         const list = this.getList();
         list.push(wearable);
-        this.storage.setObject<Array<OwnCalcWearable>>(StorageKey.ownCalc, list);
+        this.setList(list);
         this.logger.log('set own calc to', list);
         MessageSuccess(this.language.getTranslation(165)).show();
         return wearable;
@@ -146,27 +139,26 @@ export class OwnCalcView {
 
     @CatchErrors('OwnCalcView.getBestItems')
     private getBestItems(wearable: OwnCalcWearable): Array<number> {
-        // this is a copy-paste logic from the game (Bag.searchBest)
+        // Let the game's calculator choose the set from the saved skill weights.
         const { west, Bag, Wear, ItemManager } = this.window;
         const bestSet = west.item.Calculator.getBestSet(wearable.config);
-        const bestSetItems = (bestSet && bestSet.getItems()) || [];
-        const bestSetItemsByType: Partial<Record<string, number>> = {};
+        const bestSetItems = bestSet?.getItems() ?? [];
+        const bestSetItemsByType: Record<string, number> = {};
+
+        // Index each suggested item by slot because equipped items may be absent from the bag.
         bestSetItems.forEach(itemId => {
             bestSetItemsByType[ItemManager.get(itemId).type] = itemId;
         });
-        const inventoryItems = Bag.getItemsByItemIds(bestSetItems);
-        const result: Partial<Record<string, number>> = {};
 
-        // find best items
-        for (let i = 0; i < inventoryItems.length; i++) {
-            const inventoryItem = inventoryItems[i];
+        const result: Record<string, number> = {};
+        // Keep a worn copy of the same item if its level is at least as high as the bag copy.
+        for (const inventoryItem of Bag.getItemsByItemIds(bestSetItems)) {
             const slotType = inventoryItem.getType();
             const wearItem = Wear.get(slotType);
             if (
                 !wearItem ||
-                (wearItem &&
-                    (wearItem.getItemBaseId() !== inventoryItem.getItemBaseId() ||
-                        wearItem.getItemLevel() < inventoryItem.getItemLevel()))
+                wearItem.getItemBaseId() !== inventoryItem.getItemBaseId() ||
+                wearItem.getItemLevel() < inventoryItem.getItemLevel()
             ) {
                 result[slotType] = inventoryItem.getId();
             } else {
@@ -174,7 +166,7 @@ export class OwnCalcView {
             }
         }
 
-        // if already worn, add items from current wear
+        // Fill each unresolved slot from current equipment before falling back to the suggested ID.
         Wear.slots.forEach(slotType => {
             if (result.hasOwnProperty(slotType)) {
                 return;
@@ -186,7 +178,7 @@ export class OwnCalcView {
             }
         });
 
-        return Object.values(result as Record<WearSlotKey, number>);
+        return Object.values(result);
     }
 
     getTW2WindowView(): TW2WindowView<WardrobeWindowTab> {
@@ -198,18 +190,15 @@ export class OwnCalcView {
             },
             {
                 add: (callback: (id: number) => void) => this.showAddOwnCalcDialog(callback),
-                list: () => {
-                    return this.getList().map(({ id, name }) => ({ id, name }));
-                },
+                list: () => this.getList().map(({ id, name }) => ({ id, name })),
                 rename: (id, name) => this.setList(renameSet(this.getList(), id, name)),
                 remove: (id: number) => {
                     const newList = this.getList().filter(obj => obj.id !== id);
                     this.setList(newList);
                 },
                 show: (id: number, actions: JQuery) => {
-                    const list = this.getList();
-
-                    const wearable = list.find(obj => obj.id === id);
+                    // The stored weights are stable, but the best equipment changes with the bag.
+                    const wearable = this.getList().find(set => set.id === id);
                     if (!wearable) {
                         return null;
                     }
@@ -246,9 +235,10 @@ function isWearableV1(obj: Array<OwnCalcWearable> | Array<OwnCalcWearableV1>): o
 }
 
 function getSkillsConfig(characterSkills: CharacterSkills): Record<SkillKey, number> {
-    const obj: Partial<Record<SkillKey, number>> = {};
+    const weights: Partial<Record<SkillKey, number>> = {};
+    // Start every skill at zero so only the player's chosen weights affect the set.
     characterSkills.allSkillKeys.forEach(key => {
-        obj[key] = 0;
+        weights[key] = 0;
     });
-    return obj as Record<SkillKey, number>;
+    return weights as Record<SkillKey, number>;
 }

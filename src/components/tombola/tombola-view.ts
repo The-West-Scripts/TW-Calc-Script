@@ -43,22 +43,24 @@ export class TombolaView {
     show(loadCallback: () => void): void {
         const { west, $ } = this.window;
         this.tombolaExporter.getTombolaInfo(tombolaInfo => {
+            // The hosted list also includes events the player has never entered.
             this.actions.empty();
             const tombolaUserList = this.tombolaExporter.getFromStorage();
             const tombolaList = Object.values(tombolaInfo).filter(tombola =>
                 tombolaUserList.hasOwnProperty(tombola.id),
             );
-            // oldest first, tombolas without a year (e.g. travelling fair) at the beginning
+            // Sort oldest first, with yearless wheels such as the travelling fair at the beginning.
             tombolaList.sort((a, b) => Number(a.year || 0) - Number(b.year || 0));
             const combobox = new west.gui.Combobox<number>('TW_Calc_Tombola_list')
                 .addListener(value => this.apply(tombolaInfo, value))
                 .setWidth(185);
+            // Include the year so repeated events can be distinguished in the picker.
             tombolaList.forEach(tombola => {
-                // only if user has tombola
                 const tombolaName = getTombolaHeader(this.tombolaExporter, tombola);
                 combobox.addItem(tombola.id, tombolaName);
             });
-            // if user has some tombola data
+
+            // Open the newest saved event, or replace the picker with the empty state.
             if (tombolaList.length) {
                 this.actions.append(combobox.getMainDiv());
                 const tombolaId = tombolaList[tombolaList.length - 1].id;
@@ -74,7 +76,8 @@ export class TombolaView {
                 );
                 this.navigation.remove();
             }
-            // hide loader
+
+            // Both the empty state and a populated event finish the tab's loading phase.
             loadCallback();
         });
     }
@@ -99,9 +102,9 @@ export class TombolaView {
             )}</a>`,
         );
         this.tombolaName.empty().append(link);
-        // clear the content pane
+
+        // A new selection replaces the previous wheel and starts at the first category.
         this.scrollpane.getContentPane().empty();
-        // append a new content
         this.scrollpane.appendContent(this.getContent(tombolaInfo, tombola));
         this.scrollpane.scrollToTop();
     }
@@ -111,19 +114,22 @@ export class TombolaView {
         const content = $('<div></div>').css({ display: 'grid', gap: 10 });
         const { spins, levels } = tombola;
 
+        // Only the Valentine view displays the breakdown of free and paid spins.
         if (tombolaInfo.type === 'valentine') {
             content.append(
                 '<b>' + this.language.getTranslation(248) + ': ' + spins.free + ' / ' + spins.total + '</b>',
             );
         }
-        // TODO: spins for other tombola
 
+        // Group prizes by category, omitting empty levels left by older saves.
         Object.entries(levels).forEach(([levelId, level]) => {
-            const container = getContainer(this.window, Number(levelId));
             const entries = Object.entries(level);
             if (!entries.length) {
                 return;
             }
+
+            const container = getContainer(this.window, Number(levelId));
+            // Show each distinct prize once with its accumulated count for this level.
             entries.forEach(([itemId, itemCount]) => container.append(getItem(this.window, Number(itemId), itemCount)));
             content.append(container);
         });

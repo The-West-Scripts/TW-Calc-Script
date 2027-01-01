@@ -25,6 +25,7 @@ export class ErrorWindow extends TW2Window {
         const { $ } = this.window;
         const div = this.window.$('<div></div>');
 
+        // Keep reporting instructions separate from the error details the player can copy.
         const reportLink = $('<a target="_blank"></a>')
             .attr('href', this.config.discordUrl)
             .text(this.language.getTranslation(258));
@@ -41,7 +42,8 @@ export class ErrorWindow extends TW2Window {
 
         div.append($(`<p><b>${error.name}</b>: ${escapeHtml(error.message)}</p>`));
 
-        if (error.stack && error.stack.length) {
+        // Some browsers omit the stack, so reserve space for it only when available.
+        if (error.stack) {
             const textarea = new this.window.west.gui.Textarea();
             textarea.setHeight(150);
             textarea.setWidth(325);

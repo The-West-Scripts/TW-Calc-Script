@@ -1,52 +1,23 @@
-import $ from 'jquery';
-import DependencyContainer from 'tsyringe/dist/typings/types/dependency-container';
 import { bootstrap } from './bootstrap';
+import { Config } from './components/config/config';
 import { container } from 'tsyringe';
-import { Game, GameScript, NotiBar, TheWestWindow, WestUi } from './@types/the-west';
+import { Initializer } from './initializer';
 import { Mock } from 'ts-mocks';
+import { WestCalc } from './components/west-calc/west-calc';
 
 describe('bootstrap', () => {
-    let dependencyContainer: DependencyContainer;
-    let windowMock: Mock<TheWestWindow>;
+    it('exposes the installed version on the public API', () => {
+        // assemble
+        const dependencyContainer = container.createChildContainer();
+        const config = new Config();
+        const initializer = new Mock<Initializer>({ config, westCalc: new Mock<WestCalc>().Object });
+        dependencyContainer.register(Initializer, { useValue: initializer.Object });
 
-    beforeEach(() => {
-        dependencyContainer = container.createChildContainer();
-
-        windowMock = new Mock<TheWestWindow>({
-            Game: new Mock<Game>({ version: 2.136 }).Object,
-            $: $,
-            TheWestApi: {
-                register: () =>
-                    new Mock<GameScript>({
-                        setGui: () => undefined,
-                    }).Object,
-            },
-            WestUi: new Mock<WestUi>({
-                NotiBar: new Mock<NotiBar>({
-                    add: Mock.ANY_FUNC,
-                }).Object,
-            }).Object,
-            console: console,
-        });
-
-        dependencyContainer.register('localStorage', { useValue: localStorage });
-        dependencyContainer.register('window', {
-            useValue: windowMock.Object,
-        });
-
-        // TODO: remove these registrations by proper mocking of Initializer
-        dependencyContainer.register('onGoingEntry', { useValue: Mock.ANY_FUNC });
-        dependencyContainer.register('timeout', { useValue: 0 });
-        dependencyContainer.register('tw2patch', { useValue: Mock.ANY_FUNC });
-    });
-
-    afterEach(() => {
-        container.clearInstances();
-    });
-
-    it('should bootstrap components', () => {
+        // act
         const twCalcObject = bootstrap(dependencyContainer);
 
-        expect(twCalcObject.version).toBeTruthy();
+        // assert
+        expect(twCalcObject.version).toBe(config.version);
+        expect(twCalcObject._initializer).toBe(initializer.Object);
     });
 });

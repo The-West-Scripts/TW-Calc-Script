@@ -1,33 +1,10 @@
+import $ from 'jquery';
 import { BattleCalc } from './battle-calc';
 import { BattleCalcWindow, BattleCoreCalc } from './battle-calc.types';
 import { Config } from '../config/config';
 import { ErrorTracker } from '../error-tracker/error-tracker';
 import { Logger } from '../logger/logger';
 import { Mock } from 'ts-mocks';
-
-type Behavior = 'done' | 'fail' | 'pending';
-
-/**
- * Minimal stand-in for the jqXHR returned by `$.getScript`, with controllable
- * resolution so we can drive the success / failure / in-flight branches.
- */
-function fakeJqXHR(behavior: Behavior): unknown {
-    const xhr = {
-        done(cb: () => void) {
-            if (behavior === 'done') {
-                cb();
-            }
-            return xhr;
-        },
-        fail(cb: () => void) {
-            if (behavior === 'fail') {
-                cb();
-            }
-            return xhr;
-        },
-    };
-    return xhr;
-}
 
 describe('BattleCalc', () => {
     const website = 'https://tw-calc.net';
@@ -37,21 +14,21 @@ describe('BattleCalc', () => {
     let loggerMock: Mock<Logger>;
     let getScript: jasmine.Spy;
     let setTimeoutSpy: jasmine.Spy;
-    let win: BattleCalcWindow & { BattleCalc?: BattleCoreCalc };
+    let win: BattleCalcWindow;
 
-    function build(behavior: Behavior): void {
-        getScript = jasmine.createSpy('getScript').and.callFake(() => fakeJqXHR(behavior));
-        // run scheduled retries synchronously so the whole chain resolves in the test
+    beforeEach(() => {
+        getScript = jasmine.createSpy('getScript');
+        // Run retries synchronously so the test can observe the whole sequence.
         setTimeoutSpy = jasmine.createSpy('setTimeout').and.callFake((cb: () => void) => {
             cb();
             return 0;
         });
         loggerMock = new Mock<Logger>({ error: Mock.ANY_FUNC });
 
-        win = {
-            $: { getScript } as unknown as BattleCalcWindow['$'],
-            setTimeout: setTimeoutSpy as unknown as Window['setTimeout'],
-        } as BattleCalcWindow;
+        win = new Mock<BattleCalcWindow>({
+            $: new Mock<JQueryStatic>({ getScript }).Object,
+            setTimeout: setTimeoutSpy,
+        }).Object;
 
         battleCalc = new BattleCalc(
             win,
@@ -59,58 +36,77 @@ describe('BattleCalc', () => {
             loggerMock.Object,
             new Mock<ErrorTracker>({ track: Mock.ANY_FUNC }).Object,
         );
-    }
-
-    it('loads the battle calc core script on init', () => {
-        build('done');
-
-        battleCalc.init();
-
-        expect(getScript).toHaveBeenCalledTimes(1);
-        expect(getScript).toHaveBeenCalledWith(coreScriptUrl);
     });
 
-    it('retries up to 3 times and logs each failure', () => {
-        build('fail');
+    it('loads the battle calc core script on init', () => {
+        // assemble
+        getScript.and.returnValue($.Deferred().resolve());
 
+        // act
         battleCalc.init();
 
+        // assert
+        expect(getScript).toHaveBeenCalledOnceWith(coreScriptUrl);
+    });
+
+    it('stops after three attempts and logs each failure', () => {
+        // assemble
+        getScript.and.callFake(() => $.Deferred().reject());
+
+        // act
+        battleCalc.init();
+
+        // assert
         expect(getScript).toHaveBeenCalledTimes(3);
         expect(loggerMock.Object.error).toHaveBeenCalledTimes(3);
-        // backoff is only scheduled between attempts, not after the final one
+        // Only the gaps between attempts need a timer.
         expect(setTimeoutSpy).toHaveBeenCalledTimes(2);
     });
 
     it('does not start a second load while one is already in progress', () => {
-        build('pending');
+        // assemble
+        getScript.and.returnValue($.Deferred());
 
+        // act
         battleCalc.load();
         battleCalc.load();
 
+        // assert
         expect(getScript).toHaveBeenCalledTimes(1);
     });
 
     it('does not load when the core is already available', () => {
-        build('done');
-        win.BattleCalc = { coreCalc: () => ({}) } as unknown as BattleCoreCalc;
+        // assemble
+        win.BattleCalc = new Mock<BattleCoreCalc>().Object;
 
+        // act
         battleCalc.load();
 
+        // assert
         expect(getScript).not.toHaveBeenCalled();
     });
 
     it('getInstance throws when the core is not loaded', () => {
-        build('pending');
+        // assemble
+        // The battleCalc fixture starts without a core on the game window.
 
-        expect(() => battleCalc.getInstance()).toThrowError('Battle calc core is not loaded yet!');
+        // act
+        const getInstance = () => battleCalc.getInstance();
+
+        // assert
+        expect(getInstance).toThrowError('Battle calc core is not loaded yet!');
     });
 
     it('getInstance returns the core once available', () => {
-        build('done');
-        const core = { coreCalc: () => ({}) } as unknown as BattleCoreCalc;
+        // assemble
+        const core = new Mock<BattleCoreCalc>().Object;
         win.BattleCalc = core;
 
-        expect(battleCalc.isAvailable()).toBe(true);
-        expect(battleCalc.getInstance()).toBe(core);
+        // act
+        const instance = battleCalc.getInstance();
+
+        // assert
+        expect(battleCalc.isAvailable()).toBeTrue();
+        expect(instance).toBe(core);
     });
 });
