@@ -1,3 +1,5 @@
+// Arm recovery before evaluating the application and its dependency registrations.
+import './components/updater/recovery';
 import 'reflect-metadata';
 
 import { bootstrap } from './bootstrap';

@@ -65,8 +65,10 @@ Check it before you patch a game function, add a type to `src/@types/the-west/in
 Game globals we read are typed in `TheWestWindow` (`src/@types/the-west/index.d.ts`). The typings are handwritten and partial;
 if they disagree with the game source, the game source is right.
 
-`Game.loaded` signals configuration only. `src/inject.ts` also waits for jQuery, a positive `Character.playerId`
-and `#ui_menubar` so the updater and menu can initialize on the first attempt.
+`Game.loaded` signals configuration only. Normal startup also waits for jQuery, a positive `Character.playerId`
+and `#ui_menubar`. Keep `src/components/updater/recovery.ts` first in `src/index.ts`, independent of app initialization.
+If the normal updater hasn't started after five seconds, recovery checks once jQuery, world, locale and player ID are
+available. Both paths claim `TWCalc_updaterCallback` before sending so they cannot issue duplicate checks.
 
 Game functions we override (these break first when the game changes):
 
