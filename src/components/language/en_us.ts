@@ -23,7 +23,7 @@ export default {
     // Battle position outside the fort structures and flag area.
     lang_21: 'Ground',
     // Battle position option followed by a tower level from 0 to 5.
-    lang_22: 'Tower level',
+    lang_22: 'Tower - level',
     // Total health result in Battle Calc and My Character, followed by a number and lang_252.
     lang_28: 'Health',
     // Battle Calc skill input, not the calculated health total.
