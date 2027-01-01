@@ -220,6 +220,8 @@ describe('Initializer', () => {
 
         // assert
         expect(register).toHaveBeenCalledTimes(1);
+        const registeredUrl = new URL(register.calls.mostRecent().args[5]);
+        expect(registeredUrl.searchParams.get('utm_referrer')).toBe('scripts-panel');
         expect(setGui).not.toHaveBeenCalled();
 
         // assemble
@@ -230,6 +232,9 @@ describe('Initializer', () => {
 
         // assert
         const content: JQuery = setGui.calls.mostRecent().args[0];
+        const homepage = content.find<HTMLAnchorElement>('a[href^="https://tw-calc.net"]')[0];
+        expect(homepage.textContent).toBe('https://tw-calc.net');
+        expect(new URL(homepage.href).searchParams.get('utm_referrer')).toBe('script-info');
         expect(content.find('a[href*="settings"]').text()).toBe('Nastavenia');
     });
 

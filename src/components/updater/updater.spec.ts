@@ -121,9 +121,13 @@ describe('Updater', () => {
         request.reject({ status: 200 }, 'parsererror');
 
         // assert
-        const link = win.document.querySelector('a');
-        expect(link?.href).toMatch(/^https:\/\/tw-calc\.net\/script\/TW-Calc\.user\.js\?t=\d+$/);
-        expect(link?.target).toBe('_blank');
+        const link = win.document.querySelector('a')!;
+        const download = new URL(link.href);
+        expect(download.origin + download.pathname).toBe('https://tw-calc.net/script/TW-Calc.user.js');
+        expect(download.searchParams.get('t')).toMatch(/^\d+$/);
+        expect(download.searchParams.get('utm_source')).toBe('userscript');
+        expect(download.searchParams.get('utm_referrer')).toBe('updater');
+        expect(link.target).toBe('_blank');
         expect(win.document.body.textContent).toContain('99.0.0');
         expect(open).not.toHaveBeenCalled();
 

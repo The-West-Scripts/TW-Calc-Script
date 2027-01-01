@@ -14,6 +14,8 @@ import { Profession } from './craft.types';
 import { Recipe } from './recipe';
 import { recipes } from './recipes';
 import { twCalcIcon } from '../gui/tw-calc.icon';
+import { twCalcLink } from '../../utils/tw-calc-link';
+import { WEBSITE } from '../../constants';
 
 interface CraftViewFilter {
     craftableOnly: boolean;
@@ -183,9 +185,12 @@ export class CraftView {
             this.progressBar.setMaxValue(this.craftService.maxProfessionSkill);
             toolbar.append(this.progressBar.getMainDiv().css('flex', 1), this.getFiltersDiv());
         }
+
+        // Link to the profession currently displayed, even if the player hasn't learned it.
+        const href = twCalcLink(`${WEBSITE}/craft/${this.profession}`, 'craft');
         toolbar.append(
             $('<a target="_blank"></a>')
-                .attr({ href: `//tw-calc.net/craft/${this.profession}`, title: this.language.getTranslation(245) })
+                .attr({ href, title: this.language.getTranslation(245) })
                 .css({ backgroundImage: `url(${twCalcIcon})`, width: 25, height: 25 }),
         );
 
