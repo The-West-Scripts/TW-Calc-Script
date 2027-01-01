@@ -1,13 +1,22 @@
+import { automaticLanguage, Language } from '../language/language';
 import { inject, singleton } from 'tsyringe';
-import { Language } from '../language/language';
 import { Logger } from '../logger/logger';
-import { SettingAppearance, SettingBoolean, SettingController, SettingNumber, SettingValues } from './settings.types';
+import {
+    Setting,
+    SettingAppearance,
+    SettingBoolean,
+    SettingController,
+    SettingNumber,
+    SettingString,
+    SettingValues,
+} from './settings.types';
 import { Storage } from '../storage/storage';
 import { StorageKey } from '../storage/storage.types';
 import { TheWestWindow } from '../../@types/the-west';
 
 @singleton()
 export class Settings {
+    private warnedAboutInvalidSettings = false;
     private defaults: SettingValues = {
         [SettingBoolean.Wardrobe]: true,
         [SettingBoolean.MenuCraftButton]: true,
@@ -16,6 +25,7 @@ export class Settings {
         [SettingBoolean.WestCalc]: true,
         [SettingNumber.NearestJobsBar]: 1,
         [SettingNumber.DuelBar]: 1,
+        [SettingString.LanguagePack]: automaticLanguage,
     };
 
     constructor(
@@ -26,10 +36,10 @@ export class Settings {
     ) {}
 
     save(settings: Array<SettingController>): void {
-        const output: Record<string, number | boolean> = {};
+        const output: Record<string, number | boolean | string> = {};
 
-        settings.forEach(setting => {
-            output[setting.name] = getValue(setting);
+        settings.forEach(({ name, controller }) => {
+            output[name] = 'isSelected' in controller ? controller.isSelected() : controller.getValue();
         });
 
         this.logger.log('saving settings...', output);
@@ -37,25 +47,21 @@ export class Settings {
         this.window.MessageSuccess(this.language.getTranslation(88)).show();
     }
 
-    get(setting: SettingBoolean): boolean;
-    get(setting: SettingNumber): number;
-    get(setting: SettingNumber | SettingBoolean): boolean | number {
-        if (this.storage.has(StorageKey.settings)) {
-            const settings = this.storage.getObject<Partial<SettingValues>>(StorageKey.settings);
-            const value = settings[setting];
-            if (typeof value !== 'undefined') {
-                return value;
+    get<T extends Setting>(setting: T): SettingValues[T] {
+        try {
+            const settings = this.storage.getObject<Partial<SettingValues> | null>(StorageKey.settings, {});
+            if (settings !== null && typeof settings === 'object' && !Array.isArray(settings)) {
+                return settings[setting] ?? this.defaults[setting];
             }
+        } catch (error) {
+            if (!(error instanceof SyntaxError)) throw error;
+        }
+
+        if (!this.warnedAboutInvalidSettings) {
+            this.logger.warn('Invalid saved settings, using defaults');
+            this.warnedAboutInvalidSettings = true;
         }
         return this.defaults[setting];
-    }
-}
-
-export function getValue(setting: SettingController): any {
-    if (isBooleanSetting(setting)) {
-        return (setting.controller as any).isSelected();
-    } else if (isNumberSetting(setting)) {
-        return setting.controller.getValue();
     }
 }
 
@@ -63,6 +69,8 @@ export function isBooleanSetting(appearance: SettingAppearance): appearance is S
     return appearance.behaviour.type === 'checkbox';
 }
 
-export function isNumberSetting(appearance: SettingAppearance): appearance is SettingAppearance<SettingNumber> {
+export function isComboboxSetting(
+    appearance: SettingAppearance,
+): appearance is SettingAppearance<SettingNumber | SettingString> {
     return appearance.behaviour.type === 'combobox';
 }

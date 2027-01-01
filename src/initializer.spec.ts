@@ -1,19 +1,24 @@
 import $ from 'jquery';
 import DependencyContainer from 'tsyringe/dist/typings/types/dependency-container';
 import { AlarmClock } from './components/notepad/alarm-clock';
+import { automaticLanguage, Language } from './components/language/language';
 import { BattleCalc } from './components/battle-calc/battle-calc';
 import { Birthday } from './components/birthday/birthday';
-import { Character, Game, GameScript, NotiBar, TheWestApi, TheWestWindow, WestUi } from './@types/the-west';
+import { Character, Game, GameScript, NotiBar, TheWestApi, TheWestWindow, tw2gui, WestUi } from './@types/the-west';
 import { Chests } from './components/chests/chests';
 import { container } from 'tsyringe';
 import { Craft } from './components/craft/craft';
 import { DuelBar } from './components/duel-bar/duel-bar';
 import { Gui } from './components/gui/gui';
 import { Initializer } from './initializer';
-import { Language } from './components/language/language';
+import { Logger } from './components/logger/logger';
 import { Mock } from 'ts-mocks';
 import { NearestJobs } from './components/nearest-jobs/nearest-jobs';
 import { Quests } from './components/quests/quests';
+import { SettingBoolean, SettingNumber, SettingString } from './components/settings/settings.types';
+import { Settings } from './components/settings/settings';
+import { Storage } from './components/storage/storage';
+import { StorageKey } from './components/storage/storage.types';
 import { TombolaExporter } from './components/tombola/tombola-exporter';
 import { Updater } from './components/updater/updater';
 
@@ -36,6 +41,12 @@ describe('Initializer', () => {
 
     beforeEach(() => {
         dependencyContainer = container.createChildContainer();
+        const items = new Map<string, string>();
+        const storage = new Mock<WindowLocalStorage['localStorage']>({
+            getItem: key => items.get(key) ?? null,
+            setItem: (key, value) => items.set(key, value),
+        });
+        dependencyContainer.register('localStorage', { useValue: storage.Object });
 
         updaterMock = new Mock<Updater>({
             init: Mock.ANY_FUNC,
@@ -56,7 +67,7 @@ describe('Initializer', () => {
             init: Mock.ANY_FUNC,
         });
         languageMock = new Mock<Language>({
-            init: (cb: () => void) => (languageInitCallback = cb),
+            init: (_locale, cb) => (languageInitCallback = cb),
             getTranslation: () => '',
         });
         battleCalcMock = new Mock<BattleCalc>({
@@ -107,7 +118,6 @@ describe('Initializer', () => {
         dependencyContainer.register(Chests, { useValue: chestsMock.Object });
         dependencyContainer.register(Quests, { useValue: questsMock.Object });
         dependencyContainer.register(Craft, { useValue: craftMock.Object });
-        dependencyContainer.register('localStorage', { useValue: localStorage });
         dependencyContainer.register('window', {
             useValue: windowMock.Object,
         });
@@ -143,6 +153,50 @@ describe('Initializer', () => {
         expect(initializer).toBeTruthy();
     });
 
+    for (const value of ['null', '{']) {
+        it(`starts with defaults when saved settings are "${value}"`, () => {
+            const storage = dependencyContainer.resolve(Storage);
+            storage.setString(StorageKey.settings, value);
+            const warn = spyOn(Logger.prototype, 'warn');
+            languageMock.extend({ init: (_locale, cb) => cb() });
+
+            const initializer = dependencyContainer.resolve(Initializer);
+
+            expect(languageMock.Object.init).toHaveBeenCalledWith(automaticLanguage, jasmine.any(Function));
+            expect(guiMock.Object.init).toHaveBeenCalled();
+            expect(updaterMock.Object.init).toHaveBeenCalled();
+            expect(initializer.settings.get(SettingBoolean.Wardrobe)).toBeTrue();
+            expect(warn).toHaveBeenCalledTimes(1);
+            expect(storage.getString(StorageKey.settings)).toBe(value);
+        });
+    }
+
+    it('starts with the saved language pack and preserves the other control values', () => {
+        windowMock.extend({
+            MessageSuccess: jasmine.createSpy('MessageSuccess').and.returnValue({ show: () => undefined }),
+        });
+        const settings = dependencyContainer.resolve(Settings);
+        settings.save([
+            {
+                name: SettingString.LanguagePack,
+                controller: new Mock<tw2gui.Combobox<string>>({ getValue: () => 'sk_SK' }).Object,
+            },
+            {
+                name: SettingNumber.DuelBar,
+                controller: new Mock<tw2gui.Combobox<number>>({ getValue: () => 2 }).Object,
+            },
+            {
+                name: SettingBoolean.Wardrobe,
+                controller: new Mock<tw2gui.Checkbox>({ isSelected: () => false }).Object,
+            },
+        ]);
+
+        dependencyContainer.resolve(Initializer);
+        expect(languageMock.Object.init).toHaveBeenCalledWith('sk_SK', jasmine.any(Function));
+        expect(settings.get(SettingNumber.DuelBar)).toBe(2);
+        expect(settings.get(SettingBoolean.Wardrobe)).toBeFalse();
+    });
+
     it('registers immediately but renders the settings link with the loaded translation', () => {
         const setGui = jasmine.createSpy('setGui');
         const register = jasmine.createSpy('register').and.returnValue({ setGui });
@@ -174,7 +228,7 @@ describe('Initializer', () => {
             craftMock,
         ].map(component => component.Object.init);
 
-        expect(languageMock.Object.init).toHaveBeenCalled();
+        expect(languageMock.Object.init).toHaveBeenCalledWith(automaticLanguage, jasmine.any(Function));
         initFunctions.forEach(fn => expect(fn).not.toHaveBeenCalled());
 
         expect(languageInitCallback).toBeDefined();

@@ -27,7 +27,7 @@ describe('DuelCalcView', () => {
         const storage = new Mock<Storage>({
             has: () => true,
             getString: () => new Date().toISOString(),
-            getObject: jasmine.createSpy('getObject').and.returnValue(pack),
+            getObject: jasmine.createSpy('getObject').and.returnValue({ locale: 'de_DE', pack }),
         });
         const language = new Language(
             new Mock<TheWestWindow>().Object,
@@ -35,7 +35,7 @@ describe('DuelCalcView', () => {
             storage.Object,
             new Mock<Logger>({ log: Mock.ANY_FUNC }).Object,
         );
-        language.init(() => undefined);
+        language.init('de_DE', () => undefined);
 
         const field = (value: string) => new Mock<tw2gui.Textfield>({ getValue: () => value }).Object;
         const output = $('<div>');

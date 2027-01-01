@@ -6,6 +6,9 @@
 
 UserScript for online browser game The-West
 
+In **TW-Calc → Settings → Language pack**, choose a language and refresh the page (F5) to apply it.
+**Automatic** follows the game's language. Missing packs and untranslated text fall back to English.
+
 ## Official Website
 
 Official website of this script is available at [https://tw-calc.net/about-script](https://tw-calc.net/about-script)

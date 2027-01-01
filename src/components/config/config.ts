@@ -22,23 +22,27 @@ export class Config {
     };
     public readonly donations = false;
     public readonly cdn = '//westzz.innogamescdn.com/';
-    public readonly languages = [
-        'sk_SK',
-        'cs_CZ',
-        'es_ES',
-        'pt_BR',
-        'pl_PL',
-        'sv_SE',
-        'hu_HU',
-        'ro_RO',
-        'tr_TR',
-        'nn_NO',
-        'it_IT',
-        'de_DE',
-        'nl_NL',
-        'ru_RU',
-        'el_GR',
-        'fr_FR',
-    ];
+    public readonly languages = new Map([
+        ['cs_CZ', 'Čeština'],
+        ['da_DK', 'Dansk'],
+        ['de_DE', 'Deutsch'],
+        ['en_US', 'English'],
+        ['es_ES', 'Español'],
+        ['fr_FR', 'Français'],
+        ['hr_HR', 'Hrvatski'],
+        ['it_IT', 'Italiano'],
+        ['hu_HU', 'Magyar'],
+        ['nl_NL', 'Nederlands'],
+        ['nn_NO', 'Norsk nynorsk'],
+        ['pl_PL', 'Polski'],
+        ['pt_BR', 'Português (Brasil)'],
+        ['pt_PT', 'Português (Portugal)'],
+        ['ro_RO', 'Română'],
+        ['sk_SK', 'Slovenčina'],
+        ['sv_SE', 'Svenska'],
+        ['tr_TR', 'Türkçe'],
+        ['el_GR', 'Ελληνικά'],
+        ['ru_RU', 'Русский'],
+    ]);
     public readonly env: Environment = ENV as Environment;
 }
