@@ -121,11 +121,19 @@ export class NearestJobs implements Component {
      */
     @CatchErrors('NearestJobs.getMinimap')
     getMinimap(callback?: (map: MapAjaxResponse) => void, showUserMessage = false): void {
-        // the callback may run in the ajax response handler, where @CatchErrors does not catch its errors
-        const safeCallback = callback && this.errorTracker.catchErrors(callback);
+        const onMapReady = () => {
+            const map = this.map;
+            if (!map || !callback) return;
+            try {
+                this.errorTracker.execute(() => callback(map));
+            } catch (reportError) {
+                // If a .done handler throws, jQuery skips the remaining actions on this request.
+                this.logger.error('Failed to report a minimap callback error', reportError);
+            }
+        };
 
-        if (typeof this.map !== 'undefined') {
-            return safeCallback?.(this.map);
+        if (this.map) {
+            return onMapReady();
         }
 
         let request = this.minimapRequest;
@@ -146,9 +154,7 @@ export class NearestJobs implements Component {
         }
 
         // jQuery runs these in click order after the game's success callback has populated the cache.
-        request.done(() => {
-            if (this.map) safeCallback?.(this.map);
-        });
+        request.done(onMapReady);
     }
 
     @CatchErrors('NearestJobs.startNearestJob')

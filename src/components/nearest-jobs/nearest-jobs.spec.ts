@@ -20,6 +20,7 @@ describe('NearestJobs', () => {
     let queuedJobs: number[];
     let get: jasmine.Spy;
     let track: jasmine.Spy;
+    let logError: jasmine.Spy;
     let showError: jasmine.Spy;
     let nearestJobs: NearestJobs;
 
@@ -48,7 +49,8 @@ describe('NearestJobs', () => {
             },
             Ajax: { get },
         } as unknown as TheWestWindow;
-        const logger = new Mock<Logger>({ log: Mock.ANY_FUNC }).Object;
+        logError = jasmine.createSpy('error');
+        const logger = new Mock<Logger>({ log: Mock.ANY_FUNC, error: logError }).Object;
         const language = new Mock<Language>({ getTranslation: id => `translation ${id}` }).Object;
         const errorTracker = new ErrorTracker(
             window,
@@ -129,6 +131,20 @@ describe('NearestJobs', () => {
 
         expect(track).toHaveBeenCalledOnceWith(error);
         expect(loaded).toHaveBeenCalledOnceWith(map);
+    });
+
+    it('starts the next job even when reporting a minimap callback error throws', () => {
+        const reportError = new Error('error reporting failed');
+        track.and.throwError(reportError);
+        spyOn(nearestJobs, 'find').and.returnValue({ x: 10, y: 20, distance: 0 });
+
+        nearestJobs.getMinimap(throwError);
+        nearestJobs.start(2, 3600);
+        request.resolve(map);
+
+        expect(queuedJobs).toEqual([2]);
+        expect(track).toHaveBeenCalledOnceWith(error);
+        expect(logError).toHaveBeenCalledOnceWith(jasmine.any(String), reportError);
     });
 
     it('tracks an error of the minimap callback once when the map is cached', () => {
