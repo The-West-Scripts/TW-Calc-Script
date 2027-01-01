@@ -157,9 +157,9 @@ export default {
     // Bank transfer breakdown label before the amount deducted in dollars.
     lang_106: 'Fee',
     // Bank transfer breakdown label before the amount left after the fee.
-    lang_107: 'Net amount',
+    lang_107: 'Amount received',
     // Settings checkbox for the live fee calculation in the bank window.
-    lang_108: 'Show the fee and net amount for bank transfers',
+    lang_108: 'Show transfer fees in the bank window',
     // Settings checkbox for the XP, health, and energy bar tooltips.
     lang_109: 'Show XP progress and time to full health and energy',
     // Ends both duel results after the amount of duel XP gained or lost.
@@ -195,7 +195,7 @@ export default {
     // Job list confirmation before removing every saved job, not canceling queued work.
     lang_146: 'Remove all saved jobs?',
     // Job list button; each change is saved immediately, not when the dialog closes.
-    lang_147: 'Close (changes saved)',
+    lang_147: 'Close (changes saved automatically)',
     // Title of the confirmation dialog for clearing the job list.
     lang_148: 'Reset job list',
     // Button that opens the job reset dialog and confirms the reset inside it.
