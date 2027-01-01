@@ -163,7 +163,30 @@ describe('Updater', () => {
         expect(setString).toHaveBeenCalledOnceWith(StorageKey.languagePackReset, '2');
     });
 
-    it('lets late startup check again after recovery failed without a reply', () => {
+    it('retries a failed recovery check and offers a download even when startup never runs', () => {
+        // assemble
+        createUpdater('2.11.7');
+        scheduleUpdateFallback(win);
+        jasmine.clock().tick(5000);
+
+        // act
+        request.reject({ status: 503 }, 'error');
+
+        // assert
+        expect(get).toHaveBeenCalledTimes(2);
+
+        // act
+        respond('99.0.0');
+        request.reject({ status: 200 }, 'parsererror');
+        jasmine.clock().tick(15000);
+
+        // assert
+        expect(get).toHaveBeenCalledTimes(2);
+        expect(win.document.querySelectorAll('a').length).toBe(1);
+        expect(win.document.body.textContent).toContain('99.0.0');
+    });
+
+    it('lets late startup join a pending recovery retry without another request', () => {
         // assemble
         const updater = createUpdater('2.11.7');
         scheduleUpdateFallback(win);

@@ -19,7 +19,7 @@ export type UpdateWindow = TheWestWindow & {
  * Poll every five seconds from script evaluation, independently of the app's 250 ms readiness poll.
  * The first tick gives the normal four-second language fetch a head start. If game data is late,
  * keep waiting for the request fields and jQuery, not Game.loaded, the menu or TW_Calc.
- * Stop when another caller owns the check or after making one recovery attempt.
+ * Stop polling as soon as either path starts the shared check.
  */
 export function scheduleUpdateFallback(window: Window): void {
     // Read the live game globals on each tick because the page may still be loading.
@@ -41,7 +41,7 @@ export function scheduleUpdateFallback(window: Window): void {
             return;
         }
 
-        // Try recovery once and report failures without relying on the app's error tracker.
+        // Start recovery without relying on the app's error tracker.
         clearInterval(timer);
         try {
             checkForUpdates(game, VERSION);
@@ -54,8 +54,8 @@ export function scheduleUpdateFallback(window: Window): void {
 /**
  * TWCalc_updaterCallback is both the JSONP entry point and the page's duplicate-request guard.
  * Normal startup can join a pending recovery request. If recovery already handled the reply,
- * only replay the cache reset, never the prompt. Normal startup gets one retry if the
- * first request failed without a reply, regardless of when it joined the check.
+ * only replay the cache reset, never the prompt. Either path retries once if the first
+ * request fails without a reply.
  */
 export function checkForUpdates(window: UpdateWindow, installedVersion: string, onResponse?: UpdateHandler): void {
     // The first caller owns the request, but translations may become available while it is in flight.
@@ -67,7 +67,6 @@ export function checkForUpdates(window: UpdateWindow, installedVersion: string, 
     // Compare releases, not the commit suffix added to local development builds.
     const version = installedVersion.split('+')[0];
     let received: UpdaterResponse | undefined;
-    let firstAttemptFailed = false;
     const callback: UpdateCallback = response => {
         // Never show the same update twice, even if the service invokes the callback again.
         if (received) return;
@@ -92,19 +91,18 @@ export function checkForUpdates(window: UpdateWindow, installedVersion: string, 
         }
     };
 
-    // Late startup needs the reset marker after a reply, or a fresh request after a failure.
+    // A late initializer still needs the reset marker, even if the player dismissed the link.
     callback.attach = handler => {
         if (onResponse) return;
         onResponse = handler;
-        if (received) return handler(received, version, false);
-        if (firstAttemptFailed) send();
+        if (received) handler(received, version, false);
     };
 
     // Keep the same JSONP callback and handler across both attempts and duplicate injections.
     window.TWCalc_updaterCallback = callback;
-    send();
+    send(1);
 
-    function send(): void {
+    function send(attempt: 1 | 2): void {
         // Read the current player and world even if recovery started before the game UI.
         let request: JQuery.jqXHR;
         try {
@@ -122,7 +120,7 @@ export function checkForUpdates(window: UpdateWindow, installedVersion: string, 
             );
         } catch (error) {
             // Report a thrown retry here: it can run after the initializer has returned.
-            if (firstAttemptFailed) {
+            if (attempt === 2) {
                 window.console.error('TW-Calc: update retry failed', error);
                 return;
             }
@@ -137,10 +135,8 @@ export function checkForUpdates(window: UpdateWindow, installedVersion: string, 
             if (received) return;
             window.console.error('TW-Calc: update check failed', status);
 
-            // Retry once with the normal handler, now if it joined or on attachment otherwise.
-            if (firstAttemptFailed) return;
-            firstAttemptFailed = true;
-            if (onResponse) send();
+            // Recovery must be able to retry even if the game menu never loads.
+            if (attempt === 1) send(2);
         });
     }
 }

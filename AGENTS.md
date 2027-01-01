@@ -69,10 +69,10 @@ if they disagree with the game source, the game source is right.
 and `#ui_menubar`. Keep `src/components/updater/recovery.ts` first in `src/index.ts`, independent of app initialization.
 If the normal updater hasn't started after five seconds, recovery checks once jQuery, world, locale and player ID are
 available. Both paths share `TWCalc_updaterCallback` so late startup can join a pending check or apply an
-already received cache reset without prompting twice. Normal startup retries once if the first request failed
-without a reply, whether it joined before or after the failure. A jQuery `parsererror` after the service called
-the callback is not a failure. Recovery uses a clickable download link because accepting a browser confirmation
-does not give `window.open` a user gesture.
+already received cache reset without prompting twice. The shared check retries once if the first request fails
+without a reply, even if normal startup never runs. A jQuery `parsererror` after the service called the callback
+is not a failure. Recovery uses a clickable download link because accepting a browser confirmation does not
+give `window.open` a user gesture.
 
 Game functions we override (these break first when the game changes):
 
