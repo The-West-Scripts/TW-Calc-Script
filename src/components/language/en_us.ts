@@ -19,7 +19,7 @@ export default {
     // Battle Calc selector for ground, flag, tower, or wall positions.
     lang_18: 'Map position',
     // Battle Calc checkbox: apply the tower bonus for the selected character class.
-    lang_20: 'Tower matches your class',
+    lang_20: 'Tower matches your character class',
     // Battle position outside the fort structures and flag area.
     lang_21: 'Ground',
     // Battle position option followed by a tower level from 0 to 5.
