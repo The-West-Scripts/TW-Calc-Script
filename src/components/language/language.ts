@@ -1,7 +1,5 @@
 import en_us from './en_us';
-import { Component } from '../component.types';
 import { Config } from '../config/config';
-import { ErrorTracker } from '../error-tracker/error-tracker';
 import { inject, singleton } from 'tsyringe';
 import { LanguagePack } from './language.types';
 import { Logger } from '../logger/logger';
@@ -11,8 +9,34 @@ import { TheWestWindow } from '../../@types/the-west';
 
 const fetchTimeout = 4000;
 
+export function formatTranslation(template: string, values: Record<string, string | number>): string {
+    return template.replace(/\{(\w+)\}/g, (placeholder, name: string) =>
+        Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : placeholder,
+    );
+}
+
+// Older hosted and cached packs split these messages into fragments. Prefer complete translations.
+function withLegacyTemplates(pack: LanguagePack): LanguagePack {
+    const result = { ...pack };
+    const { lang_86: victory, lang_87: xpAnd, lang_110: duelXpUnit, lang_199: defeat } = pack;
+    if (!pack.lang_265 && victory && xpAnd && duelXpUnit) {
+        result.lang_265 = `${victory} {xp} ${xpAnd} {duelXp} ${duelXpUnit}`;
+    }
+    if (!pack.lang_266 && defeat && duelXpUnit) {
+        result.lang_266 = `${defeat} {duelXp} ${duelXpUnit}`;
+    }
+
+    const { lang_100: energy, lang_101: hours, lang_102: minutes, lang_104: health } = pack;
+    if (hours && minutes) {
+        const duration = `{hours} ${hours} {minutes} ${minutes}`;
+        if (!pack.lang_267 && energy) result.lang_267 = `${energy}: ${duration}`;
+        if (!pack.lang_268 && health) result.lang_268 = `${health} ${duration}`;
+    }
+    return result;
+}
+
 @singleton()
-export class Language implements Component {
+export class Language {
     private languagePack?: LanguagePack;
     private cb?: () => void;
 
@@ -21,7 +45,6 @@ export class Language implements Component {
         private readonly config: Config,
         private readonly storage: Storage,
         private readonly logger: Logger,
-        public readonly errorTracker: ErrorTracker,
     ) {}
 
     /**
@@ -107,7 +130,7 @@ export class Language implements Component {
             // and the callback was called
             return;
         }
-        this.languagePack = languagePack;
+        this.languagePack = withLegacyTemplates(languagePack);
         const callback = this.cb;
         if (!callback) {
             throw new Error('callback is not defined, was init method called?');

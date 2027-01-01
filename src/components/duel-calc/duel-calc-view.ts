@@ -1,5 +1,6 @@
+import { escapeHtml } from '../../utils/escape-html';
+import { formatTranslation, Language } from '../language/language';
 import { inject, singleton } from 'tsyringe';
-import { Language } from '../language/language';
 import { TheWestWindow, tw2gui } from '../../@types/the-west';
 import { TW2WindowTranslation, TW2WindowView } from '../tw2-window/tw2-window.types';
 import { WestCalcWindowTab } from '../west-calc/west-calc-window.types';
@@ -79,7 +80,7 @@ export class DuelCalcView implements TW2WindowView<WestCalcWindowTab> {
         const motivationInput = new this.window.west.gui.Textfield()
             .setId('TWCalc_DuelLevelMotivation')
             .setWidth(100)
-            .setLabel(`<img alt="motivation" src="images/job/motivation.png"> ${this.language.getTranslation(71)}`)
+            .setLabel(`<img alt="" src="images/job/motivation.png"> ${this.language.getTranslation(71)}`)
             .onlyNumeric()
             // 0 until the game loads it with the duel or saloon window
             .setValue(Math.round((duelMotivation || 1) * 100));
@@ -123,7 +124,7 @@ export function getMaxDuelLevelFunction(
     };
 }
 
-function getDuelExperienceFunction(
+export function getDuelExperienceFunction(
     duelLevelInput1: tw2gui.Textfield,
     duelLevelInput2: tw2gui.Textfield,
     motivationInput: tw2gui.Textfield,
@@ -139,12 +140,11 @@ function getDuelExperienceFunction(
         const gained = Math.round(experience) * 3;
         const lost = Math.round(experience / 3);
 
-        const output = `<div>${language.getTranslation(86)} <b>${gained}</b> ${language.getTranslation(
-            87,
-        )} <b>${Math.round(experience)}</b> ${language.getTranslation(110)}</div><div>${language.getTranslation(
-            199,
-        )} <b>${lost}</b> ${language.getTranslation(110)}</div>`;
-
-        duelExperienceOutput.html(output);
+        const victory = formatTranslation(escapeHtml(language.getTranslation(265)), {
+            xp: `<b>${gained}</b>`,
+            duelXp: `<b>${Math.round(experience)}</b>`,
+        });
+        const defeat = formatTranslation(escapeHtml(language.getTranslation(266)), { duelXp: `<b>${lost}</b>` });
+        duelExperienceOutput.html(`<div>${victory}</div><div>${defeat}</div>`);
     };
 }

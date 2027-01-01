@@ -1,6 +1,6 @@
 import { CraftingRecipeDifficulty, Item, TheWestWindow, tw2gui, tw2widget } from '../../@types/the-west';
 import { CraftService } from './craft-service';
-import { Language } from '../language/language';
+import { formatTranslation, Language } from '../language/language';
 import { Logger } from '../logger/logger';
 import { Resource } from './craft.types';
 import { wrapError } from '../error-tracker/wrap-error';
@@ -252,7 +252,9 @@ export class Recipe {
             craftButton.on('click', () => this.onStartCraft(this, plusMinusField.getValue()));
             underline(craftButton);
             if (isDependent && !this.window.Premium.hasBonus('automation')) {
-                this.craft.append('<img src="/images/premium/automation.png" alt="premium_automation">');
+                this.craft.append(
+                    $('<img src="/images/premium/automation.png">').attr('alt', this.language.getTranslation(254)),
+                );
             }
             this.craft.append(craftButton);
             // Enable plus/minus
@@ -332,7 +334,10 @@ export class Recipe {
         );
         plusMinusField.setEnabled(isCraftable);
         plusMinusField.divMain.on('mouseover', () =>
-            plusMinusField.divMain.attr('title', `Max: ${plusMinusField.getMax()}`),
+            plusMinusField.divMain.attr(
+                'title',
+                formatTranslation(this.language.getTranslation(253), { max: plusMinusField.getMax() }),
+            ),
         );
         return plusMinusField;
     }

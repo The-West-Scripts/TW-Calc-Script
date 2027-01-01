@@ -2,6 +2,8 @@ import { CatchErrors } from '../error-tracker/catch-errors';
 import { Component } from '../component.types';
 import { Config } from '../config/config';
 import { ErrorTracker } from '../error-tracker/error-tracker';
+import { escapeHtml } from '../../utils/escape-html';
+import { formatTranslation, Language } from '../language/language';
 import { inject, singleton } from 'tsyringe';
 import { Logger } from '../logger/logger';
 import { Storage } from '../storage/storage';
@@ -17,6 +19,7 @@ export class Birthday implements Component {
         private config: Config,
         private storage: Storage,
         private logger: Logger,
+        private readonly language: Language,
         public readonly errorTracker: ErrorTracker,
     ) {
         this.date = new Date(config.birthday.date);
@@ -57,7 +60,7 @@ export class Birthday implements Component {
         const age = thisYear - this.date.getFullYear();
 
         new this.window.west.gui.Dialog()
-            .setTitle(`It's TW-Calc ${age}th birthday!`)
+            .setTitle(formatTranslation(this.language.getTranslation(259), { age }))
             .setText(
                 `<div style="display: flex; flex-direction: column; padding: 8px; align-items: center">
                     <div style="padding: 8px">
@@ -65,19 +68,19 @@ export class Birthday implements Component {
                     </div>
                     <div style="padding: 8px; font-size: 16px; text-align: center">
                         <div>
-                            Thank you for using this script and visiting our website!</br>
-                            If you like our webpage, please donate for server costs and further development, we'll be very grateful to you. We are funding everything from our own resources. All your donations will be appreciated and used in best way possible to ensure future development of our page and script.
+                            ${escapeHtml(this.language.getTranslation(260))}<br />
+                            ${escapeHtml(this.language.getTranslation(261))}
                         </div>
-                        <div style="margin: 24px; font-size: 28px; font-weight: bold; font-family: Georgia, 'Times New Roman';">Thank you!</div>
-                        <form action="https://www.paypal.com/cgi-bin/webscr" method="post" target="_top"><input type="hidden" name="cmd" value="_s-xclick"><input type="hidden" name="hosted_button_id" value="LRG4X3PGMYHZY"><input type="image" src="https://www.paypalobjects.com/en_US/i/btn/btn_donate_LG.gif" border="0" name="submit" alt="PayPal - The safer, easier way to pay online!"><img alt="" border="0" src="https://www.paypalobjects.com/en_US/i/scr/pixel.gif" width="1" height="1"></form>
+                        <div style="margin: 24px; font-size: 28px; font-weight: bold; font-family: Georgia, 'Times New Roman';">${escapeHtml(this.language.getTranslation(262))}</div>
+                        <form action="https://www.paypal.com/cgi-bin/webscr" method="post" target="_top"><input type="hidden" name="cmd" value="_s-xclick"><input type="hidden" name="hosted_button_id" value="LRG4X3PGMYHZY"><input type="image" src="https://www.paypalobjects.com/en_US/i/btn/btn_donate_LG.gif" border="0" name="submit" alt="${escapeHtml(this.language.getTranslation(263))}"><img alt="" border="0" src="https://www.paypalobjects.com/en_US/i/scr/pixel.gif" width="1" height="1"></form>
                     </div>
                 </div>`,
             )
-            .addButton('Visit Website', () => {
+            .addButton(this.language.getTranslation(264), () => {
                 this.storage.setNumber(StorageKey.birthday, thisYear);
                 this.window.open(this.config.website);
             })
-            .addButton('Close', () => {
+            .addButton(this.language.getTranslation(162), () => {
                 this.storage.setNumber(StorageKey.birthday, thisYear);
             })
             .show();

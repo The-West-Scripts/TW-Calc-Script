@@ -73,10 +73,11 @@ export class WardrobeView {
             },
             {
                 add: (callback: (id: number) => void): void => {
+                    // The game creates the input in setText using the placeholder already set.
                     new this.window.west.gui.TextInputDialog()
                         .setTitle(this.language.getTranslation(161))
-                        .setText(this.language.getTranslation(164))
                         .setPlaceholder(this.language.getTranslation(166))
+                        .setText(this.language.getTranslation(164))
                         .addButton(this.language.getTranslation(163), value => {
                             const wearable = this.addWardrobeWearable(value);
                             callback(wearable.id);

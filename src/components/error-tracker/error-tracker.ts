@@ -4,6 +4,7 @@ import { ErrorLogWindow } from './error-log-window';
 import { ErrorWindow } from './error-window';
 import { inject, registry, singleton } from 'tsyringe';
 import { InvisibleError } from './invisible-error';
+import { Language } from '../language/language';
 import { Logger } from '../logger/logger';
 import { OnGoingEntry, TheWestWindow } from '../../@types/the-west';
 import { wrapError } from './wrap-error';
@@ -21,9 +22,10 @@ export class ErrorTracker {
         @inject('onGoingEntry') private readonly onGoingEntryFunction: typeof onGoingEntry,
         private readonly logger: Logger,
         private readonly config: Config,
+        private readonly language: Language,
     ) {
-        this.errorWindow = new ErrorWindow(window, this, logger, this.config);
-        this.errorLogWindow = new ErrorLogWindow(window, this, logger);
+        this.errorWindow = new ErrorWindow(window, this, logger, config, language);
+        this.errorLogWindow = new ErrorLogWindow(window, this, logger, language);
     }
 
     private static isErrorNoficationVisible(error: Error): boolean {
@@ -37,7 +39,7 @@ export class ErrorTracker {
         // show error notification (if not an invisible error)
         if (ErrorTracker.isErrorNoficationVisible(error)) {
             this.window.WestUi.NotiBar.add(
-                this.onGoingEntryFunction(this.window, () => {
+                this.onGoingEntryFunction(this.window, this.language.getTranslation(256), () => {
                     this.errorWindow.show(error, component);
                 }),
             );
@@ -95,10 +97,10 @@ function toString(error: Error): string {
     return `${error.toString()}\n${error.stack}`.substr(0, 1024);
 }
 
-function onGoingEntry(window: TheWestWindow, cb: () => void): OnGoingEntry {
+function onGoingEntry(window: TheWestWindow, tooltip: string, cb: () => void): OnGoingEntry {
     const entry = new window.OnGoingEntry();
     entry.init('', cb);
-    entry.setTooltip('TW-Calc Error');
+    entry.setTooltip(tooltip);
     entry.setImageClass('hint');
     return entry;
 }

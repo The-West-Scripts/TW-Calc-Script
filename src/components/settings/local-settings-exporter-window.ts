@@ -10,12 +10,12 @@ import { TW2WindowOpenOptions, TW2WindowView } from '../tw2-window/tw2-window.ty
 export class LocalSettingsExporterWindow extends TW2Window {
     constructor(
         readonly window: TheWestWindow,
-        private readonly texts: Language, // the inherited language can be null
+        language: Language,
         logger: Logger,
         public readonly errorTracker: ErrorTracker,
         private readonly localSettingsExporter: LocalSettingsExporter,
     ) {
-        super('TWCalcSettingImporter', errorTracker, window, texts, logger, {
+        super('TWCalcSettingImporter', errorTracker, window, language, logger, {
             title: { type: 'translation', translation: 225 },
         });
 
@@ -42,7 +42,7 @@ export class LocalSettingsExporterWindow extends TW2Window {
                     .setContent(exportable);
 
                 return $(`<div></div>`)
-                    .append(`<div>${this.texts.getTranslation(237)}</div>`)
+                    .append(`<div>${this.language.getTranslation(237)}</div>`)
                     .append(textarea.getMainDiv());
             },
         };
@@ -56,11 +56,11 @@ export class LocalSettingsExporterWindow extends TW2Window {
             getMainDiv: (): JQuery => {
                 const textarea = new this.window.west.gui.Textarea().setHeight(260).setWidth(650);
                 const submitButton = new this.window.west.gui.Button()
-                    .setCaption(this.texts.getTranslation(211))
+                    .setCaption(this.language.getTranslation(211))
                     .click(() => this.importSettings(textarea));
 
                 return $(`<div></div>`)
-                    .append(`<div>${this.texts.getTranslation(238)}</div>`)
+                    .append(`<div>${this.language.getTranslation(238)}</div>`)
                     .append(textarea.getMainDiv())
                     .append($('<div style="text-align: right"></div>').append(submitButton.getMainDiv()));
             },
@@ -68,7 +68,7 @@ export class LocalSettingsExporterWindow extends TW2Window {
     }
 
     private importSettings(textarea: tw2gui.Textarea) {
-        new this.window.west.gui.Dialog(this.texts.getTranslation(225), this.texts.getTranslation(235))
+        new this.window.west.gui.Dialog(this.language.getTranslation(225), this.language.getTranslation(235))
             .addButton('ok', () => {
                 if (!this.localSettingsExporter.setSettings(textarea.getContent())) return;
                 setTimeout(() => this.window.location.reload(), 1000);
