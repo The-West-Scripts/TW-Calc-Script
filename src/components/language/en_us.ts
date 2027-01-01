@@ -251,7 +251,7 @@ export default {
     // Quest item lookup when no suitable town shop can be found.
     lang_219: 'Could not find a shop that sells this item.',
     // Placeholder in the crafting window's recipe name filter.
-    lang_220: 'Search recipes',
+    lang_220: 'Search...',
     // Empty Tombola tab. The view appends an ellipsis.
     lang_221: 'No tombola spins recorded yet',
     // Hint when the player lacks the level or work points for every job that yields the item.
