@@ -4,6 +4,7 @@ import { CatchErrors } from '../error-tracker/catch-errors';
 import { Component } from '../component.types';
 import { Config } from '../config/config';
 import { ErrorTracker } from '../error-tracker/error-tracker';
+import { escapeHtml } from '../../utils/escape-html';
 import { inject, singleton } from 'tsyringe';
 import { Language } from '../language/language';
 import { Logger } from '../logger/logger';
@@ -118,7 +119,7 @@ export class NotepadView implements TW2WindowView<WestCalcWindowTab>, Component 
         const alarmClockDateInput = new west.gui.Textfield()
             .setValue(datetime.date)
             .setLabel(
-                '<img src="' + this.config.cdn + '/images/icons/clock.png" width="20" height="20" alt="Alarm clock" />',
+                `<img src="${this.config.cdn}/images/icons/clock.png" width="20" height="20" alt="${escapeHtml(this.language.getTranslation(94))}" />`,
             );
         const alarmClockTimeInput = new west.gui.Textfield().setValue(datetime.time);
         rightActions.append(changeInput(alarmClockDateInput.getMainDiv(), 'date'));

@@ -105,7 +105,7 @@ export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Compone
         this.window.$(prefix + 'AttackDodge').text(output.attack.dodge);
         this.window.$(prefix + 'DefenseHit').text(output.defense.hit);
         this.window.$(prefix + 'DefenseDodge').text(output.defense.dodge);
-        this.window.$(prefix + 'HealthOutput').text(output.health + ' HP');
+        this.window.$(prefix + 'HealthOutput').text(`${output.health} ${this.language.getTranslation(252)}`);
         this.window.$(prefix + 'AttackResistance').text(output.attack.resistance);
         this.window.$(prefix + 'AttackResistanceBonus').text(`(+${output.attack.resistance_bonus})`);
         this.window.$(prefix + 'DefenseResistance').text(output.defense.resistance);
@@ -279,19 +279,19 @@ export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Compone
                 '<div style="margin: 2px 0"><div style="font-weight: bold;">' +
                 this.language.getTranslation(14) +
                 '</div>' +
-                '<div><span style="display: inline-block; width: 24px; text-align: center"><img alt="attacker_primary" src="' +
+                '<div><span style="display: inline-block; width: 24px; text-align: center"><img alt="" src="' +
                 this.config.cdn +
                 '/images/fort/battle/attacker_primary.png"></span><span id="TW_Calc_BattleCalc_AttackHit">0</span></div></div>' +
                 '<div style="margin: 2px 0"><div style="font-weight: bold;">' +
                 this.language.getTranslation(51) +
                 '</div>' +
-                '<div><span style="display: inline-block; width: 24px; text-align: center"><img alt="defender_secondary" src="' +
+                '<div><span style="display: inline-block; width: 24px; text-align: center"><img alt="" src="' +
                 this.config.cdn +
                 '/images/fort/battle/defender_secondary.png"></span><span id="TW_Calc_BattleCalc_AttackDodge">0</span></div></div>' +
                 '<div style="margin: 2px 0"><div style="font-weight: bold;">' +
                 this.language.getTranslation(140) +
                 '</div>' +
-                '<div><span style="display: inline-block; width: 24px; text-align: center"><img alt="resistance" src="' +
+                '<div><span style="display: inline-block; width: 24px; text-align: center"><img alt="" src="' +
                 this.config.cdn +
                 '/images/fort/battle/resistance.png"></span></span><span id="TW_Calc_BattleCalc_AttackResistance">0</span> <span id="TW_Calc_BattleCalc_AttackResistanceBonus">0</span></div></div>' +
                 '<div style="font-weight: bold; font-size: 18px; color: darkblue; margin: 6px 0">' +
@@ -300,19 +300,19 @@ export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Compone
                 '<div style="margin: 2px 0"><div style="font-weight: bold;">' +
                 this.language.getTranslation(14) +
                 '</div>' +
-                '<div><span style="display: inline-block; width: 24px; text-align: center"><img alt="attacker_primary" src="' +
+                '<div><span style="display: inline-block; width: 24px; text-align: center"><img alt="" src="' +
                 this.config.cdn +
                 '/images/fort/battle/attacker_primary.png"></span><span id="TW_Calc_BattleCalc_DefenseHit">0</span></div></div>' +
                 '<div style="margin: 2px 0"><div style="font-weight: bold;">' +
                 this.language.getTranslation(51) +
                 '</div>' +
-                '<div><span style="display: inline-block; width: 24px; text-align: center"><img alt="defender_secondary" src="' +
+                '<div><span style="display: inline-block; width: 24px; text-align: center"><img alt="" src="' +
                 this.config.cdn +
                 '/images/fort/battle/defender_secondary.png"></span><span id="TW_Calc_BattleCalc_DefenseDodge">0</span></div></div>' +
                 '<div style="margin: 2px 0"><div style="font-weight: bold;">' +
                 this.language.getTranslation(140) +
                 '</div>' +
-                '<div><span style="display: inline-block; text-align: center; width: 24px;"><img alt="resistance" src="' +
+                '<div><span style="display: inline-block; text-align: center; width: 24px;"><img alt="" src="' +
                 this.config.cdn +
                 '/images/fort/battle/resistance.png"></span></span><span id="TW_Calc_BattleCalc_DefenseResistance">0</span> <span id="TW_Calc_BattleCalc_DefenseResistanceBonus">0</span></div></div>' +
                 '<div style="margin-top: 12px">' +

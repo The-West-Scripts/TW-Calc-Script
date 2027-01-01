@@ -143,6 +143,22 @@ describe('Initializer', () => {
         expect(initializer).toBeTruthy();
     });
 
+    it('registers immediately but renders the settings link with the loaded translation', () => {
+        const setGui = jasmine.createSpy('setGui');
+        const register = jasmine.createSpy('register').and.returnValue({ setGui });
+        windowMock.extend({ TheWestApi: { register } });
+
+        dependencyContainer.resolve(Initializer);
+        expect(register).toHaveBeenCalledTimes(1);
+        expect(setGui).not.toHaveBeenCalled();
+
+        languageMock.extend({ getTranslation: id => (id === 3 ? 'Nastavenia' : '') });
+        languageInitCallback();
+
+        const content: JQuery = setGui.calls.mostRecent().args[0];
+        expect(content.find('a[href*="settings"]').text()).toBe('Nastavenia');
+    });
+
     it('should initialize other components', () => {
         dependencyContainer.resolve(Initializer);
         const initFunctions = [

@@ -1,13 +1,13 @@
 import { ErrorTracker } from './error-tracker';
+import { Language } from '../language/language';
 import { Logger } from '../logger/logger';
 import { TheWestWindow } from '../../@types/the-west';
 import { TW2Window } from '../tw2-window/tw2-window';
 
 export class ErrorLogWindow extends TW2Window {
-    constructor(window: TheWestWindow, errorTracker: ErrorTracker, logger: Logger) {
-        // do not import language service because of circular dependencies
-        super('TWCalcErrorLog', errorTracker, window, null, logger, {
-            title: 'TW-Calc ErrorLog',
+    constructor(window: TheWestWindow, errorTracker: ErrorTracker, logger: Logger, language: Language) {
+        super('TWCalcErrorLog', errorTracker, window, language, logger, {
+            title: { type: 'translation', translation: 239 },
         });
     }
 

@@ -33,7 +33,7 @@ export class TW2Window<Tab extends string | number = string, TabInitOptions = un
         public readonly id: string,
         public readonly errorTracker: ErrorTracker,
         protected window: TheWestWindow,
-        protected language: Language | null,
+        protected readonly language: Language,
         protected logger: Logger,
         options: MarkRequired<Partial<TW2WindowOptions>, 'title'>,
     ) {
@@ -197,12 +197,9 @@ export class TW2Window<Tab extends string | number = string, TabInitOptions = un
     }
 }
 
-function getTitle(language: Language | null, title?: TW2WindowPlainText | TW2WindowTranslation): string | undefined {
+function getTitle(language: Language, title?: TW2WindowPlainText | TW2WindowTranslation): string | undefined {
     if (typeof title != 'object') {
         return title;
-    }
-    if (!language) {
-        return 'undefined';
     }
     return language.getTranslation(title.translation);
 }

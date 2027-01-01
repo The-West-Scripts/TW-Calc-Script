@@ -1,7 +1,5 @@
 import en_us from './en_us';
-import { Component } from '../component.types';
 import { Config } from '../config/config';
-import { ErrorTracker } from '../error-tracker/error-tracker';
 import { inject, singleton } from 'tsyringe';
 import { LanguagePack } from './language.types';
 import { Logger } from '../logger/logger';
@@ -12,7 +10,7 @@ import { TheWestWindow } from '../../@types/the-west';
 const fetchTimeout = 4000;
 
 @singleton()
-export class Language implements Component {
+export class Language {
     private languagePack?: LanguagePack;
     private cb?: () => void;
 
@@ -21,7 +19,6 @@ export class Language implements Component {
         private readonly config: Config,
         private readonly storage: Storage,
         private readonly logger: Logger,
-        public readonly errorTracker: ErrorTracker,
     ) {}
 
     /**

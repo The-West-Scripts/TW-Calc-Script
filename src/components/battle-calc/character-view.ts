@@ -62,7 +62,7 @@ export class CharacterView implements TW2WindowView<WestCalcWindowTab> {
         this.window.$(`#data-defense-dodge`, battleCalcDiv).text(output.defense.dodge);
         this.window.$(`#data-defense-resistance`, battleCalcDiv).text(output.defense.resistance);
         this.window.$(`#data-defense-resistance-bonus`).text(`(+${output.defense.resistance_bonus})`);
-        this.window.$(`#data-health`, battleCalcDiv).text(output.health);
+        this.window.$(`#data-health`, battleCalcDiv).text(`${output.health} ${this.language.getTranslation(252)}`);
         this.window.$(`#data-damage`, battleCalcDiv).text(output.damage);
     }
 
@@ -127,7 +127,7 @@ export class CharacterView implements TW2WindowView<WestCalcWindowTab> {
                     '</td><td style="width: 33%">' +
                     '<div style="margin: 4px 0"><div style="font-weight: bold; margin: 2px 0; font-size: 15px">' +
                     this.language.getTranslation(28) +
-                    ': </div><span><span id="data-health"></span> HP</span></div>' +
+                    ': </div><span id="data-health"></span></div>' +
                     '<div style="margin: 4px 0"><div style="font-weight: bold; margin: 2px 0; font-size: 15px">' +
                     this.language.getTranslation(141) +
                     ': </div><span id="data-damage"></span></div>' +

@@ -27,14 +27,15 @@ describe('NearestJobs', () => {
             },
         } as unknown as TheWestWindow;
         const logger = new Mock<Logger>().Object;
-        const errorTracker = new ErrorTracker(window, () => ({}) as any, logger, {} as Config);
+        const language = new Mock<Language>().Object;
+        const errorTracker = new ErrorTracker(window, () => ({}) as any, logger, {} as Config, language);
         track = spyOn(errorTracker, 'track');
         nearestJobs = new NearestJobs(
             window,
             new Mock<Settings>().Object,
             new Mock<Storage>().Object,
             logger,
-            new Mock<Language>().Object,
+            language,
             errorTracker,
         );
     });

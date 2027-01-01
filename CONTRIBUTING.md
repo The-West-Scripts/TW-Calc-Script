@@ -50,6 +50,12 @@ from the game (browser dev tools, _Sources_ tab, while logged in).
 
 What the script relies on in the game is listed in [CLAUDE.md](./CLAUDE.md#what-we-use-from-the-game).
 
+### Translations
+
+Use `language.getTranslation(id)` for player-facing text. Append new `lang_<id>` entries to
+[`en_us.ts`](./src/components/language/en_us.ts) without renumbering existing keys. Packs served by tw-calc.net use
+the same IDs and fall back to this English text for missing entries. Keep placeholders such as `{age}` intact when translating.
+
 ### Code style
 
 We use **eslint** for code linting nad **prettier** for code formatting.

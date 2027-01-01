@@ -252,7 +252,9 @@ export class Recipe {
             craftButton.on('click', () => this.onStartCraft(this, plusMinusField.getValue()));
             underline(craftButton);
             if (isDependent && !this.window.Premium.hasBonus('automation')) {
-                this.craft.append('<img src="/images/premium/automation.png" alt="premium_automation">');
+                this.craft.append(
+                    $('<img src="/images/premium/automation.png">').attr('alt', this.language.getTranslation(254)),
+                );
             }
             this.craft.append(craftButton);
             // Enable plus/minus
@@ -332,7 +334,10 @@ export class Recipe {
         );
         plusMinusField.setEnabled(isCraftable);
         plusMinusField.divMain.on('mouseover', () =>
-            plusMinusField.divMain.attr('title', `Max: ${plusMinusField.getMax()}`),
+            plusMinusField.divMain.attr(
+                'title',
+                this.language.getTranslation(253).replace('{max}', String(plusMinusField.getMax())),
+            ),
         );
         return plusMinusField;
     }

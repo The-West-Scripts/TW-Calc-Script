@@ -79,7 +79,7 @@ export class DuelCalcView implements TW2WindowView<WestCalcWindowTab> {
         const motivationInput = new this.window.west.gui.Textfield()
             .setId('TWCalc_DuelLevelMotivation')
             .setWidth(100)
-            .setLabel(`<img alt="motivation" src="images/job/motivation.png"> ${this.language.getTranslation(71)}`)
+            .setLabel(`<img alt="" src="images/job/motivation.png"> ${this.language.getTranslation(71)}`)
             .onlyNumeric()
             // 0 until the game loads it with the duel or saloon window
             .setValue(Math.round((duelMotivation || 1) * 100));

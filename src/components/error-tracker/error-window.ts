@@ -1,6 +1,7 @@
 import { Config } from '../config/config';
 import { ErrorTracker } from './error-tracker';
 import { escapeHtml } from '../../utils/escape-html';
+import { Language } from '../language/language';
 import { Logger } from '../logger/logger';
 import { TheWestWindow } from '../../@types/the-west';
 import { TW2Window } from '../tw2-window/tw2-window';
@@ -11,10 +12,10 @@ export class ErrorWindow extends TW2Window {
         errorTracker: ErrorTracker,
         logger: Logger,
         private config: Config,
+        language: Language,
     ) {
-        // do not import language service because of circular dependencies
-        super('TWCalcError', errorTracker, window, null, logger, {
-            title: 'TW-Calc Error',
+        super('TWCalcError', errorTracker, window, language, logger, {
+            title: { type: 'translation', translation: 256 },
             size: { width: 400, height: 360 },
         });
     }
@@ -24,13 +25,14 @@ export class ErrorWindow extends TW2Window {
         const { $ } = this.window;
         const div = this.window.$('<div></div>');
 
+        const reportLink = $('<a target="_blank"></a>')
+            .attr('href', this.config.discordUrl)
+            .text(this.language.getTranslation(258));
         div.append(
-            $(
-                '<p>The error below occurred during TW-Calc execution. ' +
-                    '<b>You can let us know on our <a href="' +
-                    this.config.discordUrl +
-                    '" target="_blank">Discord</a> server.</b></p><br /><hr><br />',
-            ),
+            $('<p></p>')
+                .text(this.language.getTranslation(257) + ' ')
+                .append($('<b></b>').append(reportLink)),
+            '<br /><hr><br />',
         );
 
         if (component) {

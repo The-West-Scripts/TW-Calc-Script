@@ -208,7 +208,7 @@ export class WearableView implements TW2WindowFactoryView {
             const wearableConfig = this.config.show(wearableId, this.actions);
             if (!wearableConfig) {
                 this.logger.error(`not found a wearable id = ${wearableId}`);
-                MessageError(`Wearable '${wearableId}' not found!`).show();
+                MessageError(this.language.getTranslation(255).replace('{id}', String(wearableId))).show();
                 return;
             }
             this.logger.log('wearable config', wearableConfig);

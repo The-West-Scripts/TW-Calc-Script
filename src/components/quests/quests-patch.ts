@@ -1,4 +1,5 @@
 import { Config } from '../config/config';
+import { escapeHtml } from '../../utils/escape-html';
 import { getItemShopType } from '../../utils/items';
 import { HiddenTasksWindow } from '../nearest-jobs/job-list-patch';
 import { Language } from '../language/language';
@@ -23,13 +24,8 @@ function questsGetMinimapLinkPath(window: HiddenTasksWindow, language: Language)
             const inShop = !!getItemShopType(item.item_id, ItemManager);
 
             if (item.spec_type === 'crafting') {
-                return (
-                    '<span class="quest_craftlink" style="cursor: pointer;" title="' +
-                    language.getTranslation(192) +
-                    '" onclick="TW_Calc.openCraftRecipeWindow(' +
-                    item.item_id +
-                    ')"><img src="/images/items/yield/toolbox.png" alt="Toolbox" width="16"/></span>&nbsp;'
-                );
+                const title = escapeHtml(language.getTranslation(192));
+                return `<span class="quest_craftlink" style="cursor: pointer;" title="${title}" onclick="TW_Calc.openCraftRecipeWindow(${item.item_id})"><img src="/images/items/yield/toolbox.png" alt="${title}" width="16"/></span>&nbsp;`;
             } else if (item.spec_type === 'mapdrop') {
                 output +=
                     '<span class="tw2gui-iconset tw2gui-icon-hammer" style="display: inline-block; cursor: pointer; vertical-align: middle; margin-right: 2px;" onclick="TW_Calc.openNearestJobWindowByProductId(' +
@@ -47,13 +43,8 @@ function questsGetMinimapLinkPath(window: HiddenTasksWindow, language: Language)
                 );
             }
         } else if (jsRequirement && jsRequirement.type === 'task-finish-walk') {
-            return (
-                '<span class="quest_employerlink" style="cursor: pointer;" title=\'' +
-                language.getTranslation(205) +
-                '\' onclick="TW_Calc.findQuestEmployer(' +
-                jsRequirement.value +
-                ')"><img src="/images/map/minimap/icons/miniicon_quests.png" alt="Quests"/></span>&nbsp;'
-            );
+            const title = escapeHtml(language.getTranslation(205));
+            return `<span class="quest_employerlink" style="cursor: pointer;" title="${title}" onclick="TW_Calc.findQuestEmployer(${jsRequirement.value})"><img src="/images/map/minimap/icons/miniicon_quests.png" alt="${title}"/></span>&nbsp;`;
         } else if (jsRequirement && jsRequirement.type === 'task-finish-job') {
             output +=
                 '<span class="tw2gui-iconset tw2gui-icon-hammer" style="display: inline-block; cursor: pointer; vertical-align: middle; margin-right: 2px;" onclick="TW_Calc.startNearestJob(' +
@@ -72,16 +63,11 @@ function questRenderPatch(window: TheWestWindow, language: Language, config: Con
         // Also pass arguments, in case the game will be change
         // @ts-ignore
         originalFn.apply(this, arguments);
+        const title = escapeHtml(language.getTranslation(206));
         this.el
             .find('.quest_description_container .strong')
             .append(
-                '<a class="quest_calclink" style="float: right;" title="' +
-                    language.getTranslation(206) +
-                    '" href="' +
-                    config.website +
-                    '/quests/quest/' +
-                    this.id +
-                    '" target="_blank"><img src="/images/items/yield/book_plain.png" alt="Show Quest" width="22"/></a>',
+                `<a class="quest_calclink" style="float: right;" title="${title}" href="${config.website}/quests/quest/${this.id}" target="_blank"><img src="/images/items/yield/book_plain.png" alt="${title}" width="22"/></a>`,
             );
     };
 }
