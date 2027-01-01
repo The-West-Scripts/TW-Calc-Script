@@ -15,12 +15,6 @@ interface WearableDOM {
 
 export class WearableView implements TW2WindowFactoryView {
     private readonly container: JQuery;
-    private readonly content: JQuery;
-    private readonly caption: JQuery;
-    private readonly headerLeft: JQuery;
-    private readonly iconShowList: JQuery;
-    private readonly actions: JQuery;
-
     private wearable: WearableDOM | undefined;
 
     constructor(
@@ -30,63 +24,13 @@ export class WearableView implements TW2WindowFactoryView {
         private readonly language: Language,
         public readonly errorTracker: ErrorTracker,
     ) {
-        const { $ } = this.window;
-
-        this.content = this.window.$('<div></div>');
-        this.actions = $('<div style="display: flex; align-items: center; margin-left: -2px;"></div>');
-        this.caption = $(
-            '<div style="font-size: 16px; font-family: Georgia, \'Times New Roman\', serif; text-shadow: 1px 1px 0 #FFCC66, 1px 1px 2px #000000; text-transform: capitalize;"></div>',
-        );
-
-        const iconRemove = $(`<div style="
-                background: url(/images/tw2gui/iconset.png) repeat -48px 0px;
-                width: 16px;
-                height: 16px;
-                display: inline-block;
-                cursor: pointer;
-                margin-right: 8px;"></div>`)
-            .attr('title', this.language.getTranslation(171))
-            .on('click', () => this.remove());
-
-        this.iconShowList = $(`<div style="
-                width: 24px;
-                height: 18px;
-                cursor: pointer;
-                background: url(/images/window/character/title_editbtn.jpg) no-repeat -2px -1px;
-                border: 1px solid;
-                margin: 0 2px;
-                display: inline-block"></div>`).on('click', (e: ClickEvent) => this.bindSelectBox(e));
-
-        const iconAdd = $(`<div style="
-            background: url(/images/tw2gui/iconset.png) repeat -16px 80px;
-            width: 16px;
-            height: 16px;
-            display: inline-block;
-            cursor: pointer;
-            margin: 2px 4px;"></div>`)
-            .attr('title', this.language.getTranslation(161))
-            .on('click', () => this.add());
-
-        this.headerLeft = $(
-            '<div style="display: flex; flex-direction: row; justify-content: center; align-items: center;"></div>',
-        )
-            .append(iconRemove)
-            .append(this.actions)
-            .append(this.caption);
-
-        const headerRight = $(
-            '<div style="display: flex; flex-direction: row; justify-content: center; align-items: center;"></div>',
-        )
-            .append(iconAdd)
-            .append(this.iconShowList);
-
-        const header = $(
-            '<div style="display: flex; justify-content: space-between; height: 32px; align-items: center; margin: 0 6px;"></div>',
-        )
-            .append(this.headerLeft)
-            .append(headerRight);
-
-        this.container = $('<div></div>').append(header).append(this.content);
+        this.container = this.window.$('<div></div>').css({
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            height: '100%',
+        });
     }
 
     static of(
@@ -133,7 +77,7 @@ export class WearableView implements TW2WindowFactoryView {
             .setHeader(this.language.getTranslation(170))
             .setWidth(300);
         this.config.list().forEach(item => {
-            selectBox.addItem(item.id, getViewName(this.language, item.name));
+            selectBox.addItem(item.id, escapeHtml(getViewName(this.language, item.name)));
         });
         selectBox.addListener(itemId => this.errorTracker.execute(() => this.show(itemId)));
         selectBox.show(to);
@@ -173,10 +117,6 @@ export class WearableView implements TW2WindowFactoryView {
     show(fromListFallback: boolean): void;
     show(param: number | boolean): void {
         this.errorTracker.execute(() => {
-            // reset gui elements
-            this.actions.empty();
-            this.caption.empty();
-
             // get wearable id
             let wearableId: number | undefined;
             if (typeof param === 'number') {
@@ -184,16 +124,8 @@ export class WearableView implements TW2WindowFactoryView {
             }
             if (typeof wearableId === 'undefined') {
                 const list = this.config.list();
-                if (!list.length) {
-                    this.iconShowList.hide();
-                }
                 if (!list.length || !param) {
-                    this.headerLeft.css('visibility', 'hidden');
-                    this.content.html(
-                        '<div style="margin: 15px; text-align: center; font-weight: bold">' +
-                            this.language.getTranslation(208) +
-                            '</div>',
-                    );
+                    this.showEmpty(list.length > 0);
                     return;
                 }
                 wearableId = list[0].id;
@@ -202,10 +134,8 @@ export class WearableView implements TW2WindowFactoryView {
             const { tw2widget, ItemManager, $, west, Premium, MessageError } = this.window;
 
             this.logger.log(`show wearable, id = ${wearableId}`);
-            this.headerLeft.css('visibility', 'visible');
-            this.iconShowList.show();
-            // get wearable config
-            const wearableConfig = this.config.show(wearableId, this.actions);
+            const actions = $('<div></div>');
+            const wearableConfig = this.config.show(wearableId, actions);
             if (!wearableConfig) {
                 this.logger.error(`not found a wearable id = ${wearableId}`);
                 MessageError(formatTranslation(this.language.getTranslation(255), { id: wearableId })).show();
@@ -216,14 +146,9 @@ export class WearableView implements TW2WindowFactoryView {
                 config: wearableConfig,
                 itemsDOM: [],
             };
-            // set caption
-            this.caption.text(getViewName(this.language, wearableConfig.name));
-
             // get items
             wearableDOM.itemsDOM = wearableConfig.items.map(itemId => {
-                const itemDOM = new tw2widget.InventoryItem(ItemManager.get(itemId))
-                    .getMainDiv()
-                    .css({ float: 'none', display: 'inline-block' });
+                const itemDOM = new tw2widget.InventoryItem(ItemManager.get(itemId)).getMainDiv();
 
                 if (this.isWearing(itemId)) {
                     $(itemDOM).css('opacity', '0.5');
@@ -235,10 +160,19 @@ export class WearableView implements TW2WindowFactoryView {
             });
 
             // append items to DOM
-            const items = $('<div></div>');
+            const items = $('<div></div>').css({
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'center',
+                alignContent: 'center',
+                flex: 1,
+                gap: '2px 4px',
+            });
             wearableDOM.itemsDOM.forEach(itemDOM => items.append(itemDOM));
+            this.container
+                .empty()
+                .append(this.getHeader(getViewName(this.language, wearableConfig.name), actions), items);
 
-            const groupFrame = new this.window.west.gui.Groupframe().appendToContentPane(items);
             // add wear all button
             if (Premium.hasBonus('automation')) {
                 this.logger.log('wear all button enabled');
@@ -253,18 +187,52 @@ export class WearableView implements TW2WindowFactoryView {
                         }
                     });
                 });
-                groupFrame.appendToContentPane(
-                    $('<div style="display: block; margin: 4px 0; text-align: center"></div>').append(
-                        wearAllButton.getMainDiv(),
-                    ),
-                );
+                this.container.append($(wearAllButton.getMainDiv()).css('margin', 0));
             } else {
                 this.logger.log('wear all button disabled, no automation');
             }
 
             this.wearable = wearableDOM;
-            this.content.empty().append(groupFrame.getMainDiv());
         });
+    }
+
+    private showEmpty(hasSets: boolean): void {
+        const { $, west } = this.window;
+        const add = new west.gui.Button().setCaption(this.language.getTranslation(161)).click(() => this.add());
+        this.container
+            .empty()
+            .append(
+                $('<b></b>').css({ textAlign: 'center', marginBottom: 12 }).text(this.language.getTranslation(208)),
+                add.getMainDiv(),
+            );
+        if (hasSets) {
+            const list = new west.gui.Button().setCaption(this.language.getTranslation(170));
+            this.container.append(
+                $(list.getMainDiv())
+                    .css('margin-top', 4)
+                    .on('click', e => this.bindSelectBox(e)),
+            );
+        }
+    }
+
+    private getHeader(name: string, actions: JQuery): JQuery {
+        const { $, west } = this.window;
+        const caption = $('<h4></h4>')
+            .css({ overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' })
+            .text(name);
+        const selector = $('<div></div>')
+            .css({ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0, flex: 1, cursor: 'pointer' })
+            .attr('title', escapeHtml(name))
+            .append(caption, new west.gui.Icon('arrowdown').getMainDiv())
+            .on('click', e => this.bindSelectBox(e));
+        return $('<div></div>')
+            .css({ display: 'flex', alignItems: 'center', gap: 4, width: '100%' })
+            .append(
+                selector,
+                actions.children(),
+                getWearableAction(this.window, 'plus', this.language.getTranslation(161), () => this.add()),
+                getWearableAction(this.window, 'delete', this.language.getTranslation(171), () => this.remove()),
+            );
     }
 
     private isWearing(itemId: number): boolean {
@@ -276,4 +244,11 @@ export class WearableView implements TW2WindowFactoryView {
 
 export function getViewName(language: Language, name?: string): string {
     return name || language.getTranslation(249);
+}
+
+export function getWearableAction(window: TheWestWindow, icon: string, title: string, onClick: () => void): JQuery {
+    const { Icon, Iconbutton } = window.west.gui;
+    const button = new Iconbutton(new Icon(icon), onClick).setTitle(title);
+    // The game sizes the wrapper to its 16px icon, but the button caps are 36px tall.
+    return window.$(button.getMainDiv()).css({ height: 36, margin: 0 });
 }

@@ -4,6 +4,8 @@ import { CatchErrors } from '../error-tracker/catch-errors';
 import { Component } from '../component.types';
 import { Config } from '../config/config';
 import { ErrorTracker } from '../error-tracker/error-tracker';
+import { getBattleResults, updateBattleResults } from './battle-results';
+import { getCheckboxRow } from '../tw2-window/checkbox-row';
 import { inject, singleton } from 'tsyringe';
 import { Language } from '../language/language';
 import { Logger } from '../logger/logger';
@@ -13,19 +15,11 @@ import { TheWestWindow } from '../../@types/the-west';
 import { TW2WindowTranslation, TW2WindowView } from '../tw2-window/tw2-window.types';
 import { WestCalcWindowTab } from '../west-calc/west-calc-window.types';
 
-interface NumericInputOptions {
-    label?: string;
-    inputWidth: number;
-    labelWidth: number;
-    isIntegerOnly: boolean;
-}
-
-const numericInputOptionsDefaults: NumericInputOptions = {
-    label: undefined,
-    inputWidth: 100,
-    labelWidth: 180,
-    isIntegerOnly: true,
-};
+// Native text fields and combo boxes add different caps to their content width.
+const controlWidth = 176;
+const textWidth = controlWidth - 20;
+const comboWidth = controlWidth - 33;
+const damageWidth = (controlWidth - 16) / 2 - 20;
 
 @singleton()
 export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Component {
@@ -99,18 +93,7 @@ export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Compone
         // TODO: add a checkbox to use player's actual wear
         const output = this.battleCalc.getInstance().coreCalc(input, false);
         this.logger.log('battle calc calculation finished', output);
-        const prefix = '#TW_Calc_BattleCalc_';
-
-        this.window.$(prefix + 'AttackHit').text(output.attack.hit);
-        this.window.$(prefix + 'AttackDodge').text(output.attack.dodge);
-        this.window.$(prefix + 'DefenseHit').text(output.defense.hit);
-        this.window.$(prefix + 'DefenseDodge').text(output.defense.dodge);
-        this.window.$(prefix + 'HealthOutput').text(`${output.health} ${this.language.getTranslation(252)}`);
-        this.window.$(prefix + 'AttackResistance').text(output.attack.resistance);
-        this.window.$(prefix + 'AttackResistanceBonus').text(`(+${output.attack.resistance_bonus})`);
-        this.window.$(prefix + 'DefenseResistance').text(output.defense.resistance);
-        this.window.$(prefix + 'DefenseResistanceBonus').text(`(+${output.defense.resistance_bonus})`);
-        this.window.$(prefix + 'DamageOutput').text(output.damage);
+        updateBattleResults(battleCalcDiv, output, this.language);
     }
 
     @CatchErrors('BattleCalcView.getCachedInput')
@@ -145,18 +128,30 @@ export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Compone
     }
 
     getMainDiv(): JQuery {
+        const { west, $ } = this.window;
         if (!this.battleCalc.isAvailable()) {
             // kick off a (re)load in the background so reopening this window recovers it
             this.battleCalc.load();
             return $(`<div>${this.language.getTranslation(241)}</div>`);
         }
 
-        const { west } = this.window;
-        const leftHtmlDiv = $('<div></div>');
-        const skillsFrame = new west.gui.Groupframe().appendToContentPane(
-            '<div style="font-weight: bold; font-size: large;">' + this.language.getTranslation(4) + '</div>',
-        );
+        const inputs = $('<div></div>').css({ display: 'grid', gap: 4 });
+        const addGroup = (title: number) => {
+            const fields = $('<div></div>').css({
+                display: 'grid',
+                gridTemplateColumns: `minmax(0, 1fr) ${controlWidth}px`,
+                alignItems: 'center',
+                gap: '4px 8px',
+                marginTop: 8,
+            });
+            const frame = new west.gui.Groupframe()
+                .appendToContentPane($('<h4></h4>').text(this.language.getTranslation(title)))
+                .appendToContentPane(fields);
+            inputs.append(frame.getMainDiv());
+            return fields;
+        };
 
+        const skillsFrame = addGroup(4);
         const skills = {
             health: this.language.getTranslation(29),
             dodge: this.language.getTranslation(8),
@@ -167,37 +162,29 @@ export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Compone
         };
 
         Object.entries(skills).forEach(([key, label]) => {
-            skillsFrame.appendToContentPane($('<div></div>').append(this.getNumericInput(key, { label })));
+            skillsFrame.append(
+                $('<label></label>').attr('for', `TWCalc_Battle_${key}`).text(label),
+                this.getNumericInput(key),
+            );
         });
 
-        const characterFrame = new west.gui.Groupframe().appendToContentPane(
-            '<div style="font-weight: bold; font-size: large;">' + this.language.getTranslation(32) + '</div>',
-        );
-
-        characterFrame.appendToContentPane(
-            $('<div></div>').append(this.getNumericInput('level', { label: this.language.getTranslation(30) })),
-        );
-        characterFrame.appendToContentPane(
+        const characterFrame = addGroup(32);
+        characterFrame.append(
+            $('<label for="TWCalc_Battle_level"></label>').text(this.language.getTranslation(30)),
+            this.getNumericInput('level'),
+            $('<label for="TWCalc_Battle_weaponMin"></label>').text(this.language.getTranslation(201)),
             $('<div></div>')
+                .css({ display: 'flex', alignItems: 'center', justifyContent: 'space-between' })
                 .append(
-                    this.getNumericInput('weaponMin', {
-                        label: this.language.getTranslation(201),
-                        inputWidth: 50,
-                        labelWidth: 140,
-                    }),
-                )
-                .append('&nbsp;-&nbsp;')
-                .append(this.getNumericInput('weaponMax', { inputWidth: 50 })),
+                    this.getNumericInput('weaponMin', { width: damageWidth }),
+                    ' - ',
+                    this.getNumericInput('weaponMax', { width: damageWidth }),
+                ),
         );
 
-        characterFrame.appendToContentPane(
-            '<div style="font-weight: bold;">' + this.language.getTranslation(46) + '</div>',
-        );
-
-        const characterCombobox = new west.gui.Combobox<string>('TWCalc_Character').setWidth(100);
-        characterCombobox.addListener(this.onInputChange('charClass', () => characterCombobox.getValue()));
-
-        characterFrame.appendToContentPane(
+        const characterCombobox = new west.gui.Combobox<string>('TWCalc_Character').setWidth(comboWidth);
+        characterFrame.append(
+            $('<span></span>').text(this.language.getTranslation(46)),
             characterCombobox
                 .addItem('greenhorn', this.language.getTranslation(38))
                 .addItem('soldier', this.language.getTranslation(41))
@@ -205,17 +192,13 @@ export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Compone
                 .addItem('duelist', this.language.getTranslation(39))
                 .addItem('adventurer', this.language.getTranslation(40))
                 .select(this.getCachedInputValue('charClass'))
+                .addListener(this.onInputChange('charClass', () => characterCombobox.getValue()))
                 .getMainDiv(),
         );
 
-        characterFrame.appendToContentPane(
-            '<div style="font-weight: bold;">' + this.language.getTranslation(18) + '</div>',
-        );
-
-        const placeCombobox = new west.gui.Combobox<number>('TWCalc_Place').setWidth(100);
-        placeCombobox.addListener(this.onInputChange('mapPosition', () => placeCombobox.getValue()));
-
-        characterFrame.appendToContentPane(
+        const placeCombobox = new west.gui.Combobox<number>('TWCalc_Place').setWidth(comboWidth);
+        characterFrame.append(
+            $('<span></span>').text(this.language.getTranslation(18)),
             placeCombobox
                 .addItem(0, this.language.getTranslation(21))
                 .addItem(10000, this.language.getTranslation(223))
@@ -233,6 +216,7 @@ export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Compone
                 .addItem(14, this.language.getTranslation(203) + ' 4')
                 .addItem(15, this.language.getTranslation(203) + ' 5')
                 .select(this.getCachedInputValue('mapPosition'))
+                .addListener(this.onInputChange('mapPosition', () => placeCombobox.getValue()))
                 .getMainDiv(),
         );
 
@@ -240,20 +224,13 @@ export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Compone
             premium: this.language.getTranslation(2),
             charTower: this.language.getTranslation(20),
         };
-        const checkBoxesDiv = $('<div></div>');
-
         Object.entries(checkBoxes).forEach(([key, label]) => {
-            const checkBox = new west.gui.Checkbox(label).setId(key).setSelected(this.getCachedInputValue(key));
+            const checkBox = new west.gui.Checkbox('').setId(key).setSelected(this.getCachedInputValue(key));
             checkBox.setCallback(this.onInputChange(key, () => checkBox.isSelected()));
-            $(checkBoxesDiv).append($('<div style="margin: 2px 0"></div>').append(checkBox.getMainDiv()));
+            characterFrame.append(getCheckboxRow($, checkBox, label).css({ gridColumn: '1 / -1', marginTop: 4 }));
         });
 
-        characterFrame.appendToContentPane(checkBoxesDiv);
-
-        const bonusesFrame = new west.gui.Groupframe().appendToContentPane(
-            '<div style="font-weight: bold; font-size: large;">' + this.language.getTranslation(202) + '</div>',
-        );
-
+        const bonusesFrame = addGroup(202);
         const bonuses = {
             hitBonus: this.language.getTranslation(14),
             dodgeBonus: this.language.getTranslation(51),
@@ -262,109 +239,34 @@ export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Compone
         };
 
         Object.entries(bonuses).forEach(([key, label]) => {
-            bonusesFrame.appendToContentPane(
-                $('<div></div>').append(this.getNumericInput(key, { label, isIntegerOnly: false })),
+            bonusesFrame.append(
+                $('<label></label>').attr('for', `TWCalc_Battle_${key}`).text(label),
+                this.getNumericInput(key, { isIntegerOnly: false }),
             );
         });
 
-        leftHtmlDiv
-            .append(skillsFrame.getMainDiv())
-            .append(characterFrame.getMainDiv())
-            .append(bonusesFrame.getMainDiv());
-
-        const rightHtmlDiv = new west.gui.Groupframe().appendToContentPane(
-            '<div style="font-weight: bold; font-size: 18px; color: darkred; margin: 6px 0">' +
-                this.language.getTranslation(31) +
-                '</div>' +
-                '<div style="margin: 2px 0"><div style="font-weight: bold;">' +
-                this.language.getTranslation(14) +
-                '</div>' +
-                '<div><span style="display: inline-block; width: 24px; text-align: center"><img alt="" src="' +
-                this.config.cdn +
-                '/images/fort/battle/attacker_primary.png"></span><span id="TW_Calc_BattleCalc_AttackHit">0</span></div></div>' +
-                '<div style="margin: 2px 0"><div style="font-weight: bold;">' +
-                this.language.getTranslation(51) +
-                '</div>' +
-                '<div><span style="display: inline-block; width: 24px; text-align: center"><img alt="" src="' +
-                this.config.cdn +
-                '/images/fort/battle/defender_secondary.png"></span><span id="TW_Calc_BattleCalc_AttackDodge">0</span></div></div>' +
-                '<div style="margin: 2px 0"><div style="font-weight: bold;">' +
-                this.language.getTranslation(140) +
-                '</div>' +
-                '<div><span style="display: inline-block; width: 24px; text-align: center"><img alt="" src="' +
-                this.config.cdn +
-                '/images/fort/battle/resistance.png"></span></span><span id="TW_Calc_BattleCalc_AttackResistance">0</span> <span id="TW_Calc_BattleCalc_AttackResistanceBonus">0</span></div></div>' +
-                '<div style="font-weight: bold; font-size: 18px; color: darkblue; margin: 6px 0">' +
-                this.language.getTranslation(33) +
-                '</div>' +
-                '<div style="margin: 2px 0"><div style="font-weight: bold;">' +
-                this.language.getTranslation(14) +
-                '</div>' +
-                '<div><span style="display: inline-block; width: 24px; text-align: center"><img alt="" src="' +
-                this.config.cdn +
-                '/images/fort/battle/attacker_primary.png"></span><span id="TW_Calc_BattleCalc_DefenseHit">0</span></div></div>' +
-                '<div style="margin: 2px 0"><div style="font-weight: bold;">' +
-                this.language.getTranslation(51) +
-                '</div>' +
-                '<div><span style="display: inline-block; width: 24px; text-align: center"><img alt="" src="' +
-                this.config.cdn +
-                '/images/fort/battle/defender_secondary.png"></span><span id="TW_Calc_BattleCalc_DefenseDodge">0</span></div></div>' +
-                '<div style="margin: 2px 0"><div style="font-weight: bold;">' +
-                this.language.getTranslation(140) +
-                '</div>' +
-                '<div><span style="display: inline-block; text-align: center; width: 24px;"><img alt="" src="' +
-                this.config.cdn +
-                '/images/fort/battle/resistance.png"></span></span><span id="TW_Calc_BattleCalc_DefenseResistance">0</span> <span id="TW_Calc_BattleCalc_DefenseResistanceBonus">0</span></div></div>' +
-                '<div style="margin-top: 12px">' +
-                '<div style="margin: 2px 0"><div style="font-size: 13px; font-weight: bold">' +
-                this.language.getTranslation(28) +
-                ':&nbsp;<span id="TW_Calc_BattleCalc_HealthOutput">0</span></div></div>' +
-                '<div style="margin: 2px 0"><div style="font-size: 13px; font-weight: bold">' +
-                this.language.getTranslation(141) +
-                ':&nbsp;<span id="TW_Calc_BattleCalc_DamageOutput">0</span></div></div>' +
-                '</div>',
-        );
-
-        const html = $('<div id="BattleCalc"></div>');
-
-        html.append(
-            $('<div style="width: 350px; height: 355px; position: absolute; top: 10px; left: 0"></div>').append(
-                new west.gui.Scrollpane().appendContent(leftHtmlDiv).getMainDiv(),
-            ),
-        ).append(
-            $('<div style="width: 340px; height: 355px; position: absolute; top: 10px; right: 5px"></div>').append(
-                new west.gui.Scrollpane().appendContent(rightHtmlDiv.getMainDiv()).getMainDiv(),
-            ),
-        );
-
-        return html;
+        return $('<div id="BattleCalc"></div>')
+            .css({ display: 'grid', gridTemplateColumns: '54% 1fr', gap: 20, height: '100%' })
+            .append(
+                new west.gui.Scrollpane().appendContent(inputs).getMainDiv(),
+                getBattleResults($, this.config, this.language).css({ alignSelf: 'start', margin: '15px 8px 0 0' }),
+            );
     }
 
     private getNumericInput(
         key: string,
-        numericInputOptions: Partial<NumericInputOptions> = numericInputOptionsDefaults,
+        { width = textWidth, isIntegerOnly = true }: { width?: number; isIntegerOnly?: boolean } = {},
     ): JQuery {
-        const input = new this.window.west.gui.Textfield();
-        const options = Object.assign({ ...numericInputOptionsDefaults }, numericInputOptions) as NumericInputOptions;
-
-        if (typeof options.label !== 'undefined') {
-            input.setLabel(
-                '<span style="display: inline-block; font-weight: bold; width: ' +
-                    options.labelWidth +
-                    'px;">' +
-                    options.label +
-                    '</span>',
-            );
-        }
-        if (options.isIntegerOnly) input.onlyNumeric();
+        const input = new this.window.west.gui.Textfield().setId(`TWCalc_Battle_${key}`);
+        if (isIntegerOnly) input.onlyNumeric();
 
         return input
-            .setWidth(options.inputWidth)
+            .setWidth(width)
             .setValue(this.getCachedInputValue(key))
             .addKeyUpListener(
                 this.onInputChange<number>(key, () => {
                     const value = Number(input.getValue().replace(/,/, '.'));
-                    if ((options.isIntegerOnly && !Number.isInteger(value)) || !Number.isFinite(value)) {
+                    if ((isIntegerOnly && !Number.isInteger(value)) || !Number.isFinite(value)) {
                         return 0;
                     }
                     return value;

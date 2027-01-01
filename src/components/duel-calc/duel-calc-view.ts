@@ -24,21 +24,57 @@ export class DuelCalcView implements TW2WindowView<WestCalcWindowTab> {
     }
 
     getMainDiv(): JQuery {
-        const content = $('<div></div>');
-        content.append(this.getMaxDuelLevelCalculatorContent());
-        content.append(this.getMotivationCalculatorContent());
-
-        return content;
+        const { $, west } = this.window;
+        const content = $('<div></div>')
+            .css({ display: 'grid', gap: 18, padding: '8px 12px' })
+            .append(this.getMaxDuelLevelCalculatorContent(), '<hr>', this.getMotivationCalculatorContent());
+        return $(new west.gui.Scrollpane().appendContent(content).getMainDiv());
     }
 
     private calcMaxDuelLevel: () => void = () => undefined;
     private calcExperience: () => void = () => undefined;
 
-    private getMaxDuelLevelCalculatorContent(): HTMLElement {
-        const groupFrameContent = this.window.$(`<div><div><h4>${this.language.getTranslation(63)}</h4></div></div>`);
+    private getCalculator(title: number, fields: tw2gui.Textfield[], output: JQuery, button?: HTMLElement): JQuery {
+        const { $ } = this.window;
+        const body = $('<div></div>').css({
+            display: 'grid',
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+            gridAutoRows: 'minmax(30px, auto)',
+            gap: '6px 32px',
+            marginTop: 10,
+        });
+        for (const field of fields) {
+            body.append(
+                field.getMainDiv().css({
+                    gridColumn: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                }),
+            );
+        }
+        if (button) {
+            body.append($(button).css({ gridColumn: 1, justifySelf: 'end' }));
+        }
+        body.append(
+            output.css({
+                display: 'grid',
+                gridColumn: 2,
+                gridRow: '1 / span 2',
+                gridTemplateRows: 'subgrid',
+                alignItems: 'center',
+                font: '17px/20px "Times New Roman", serif',
+                fontVariantNumeric: 'tabular-nums',
+                color: '#482d17',
+            }),
+        );
+        return $('<div></div>').append($('<h4></h4>').text(this.language.getTranslation(title)), body);
+    }
 
-        const minDuelLevelOutput = $(`<span style="font-weight: bold"></span>`);
-        const maxDuelLevelOutput = $(`<span style="font-weight: bold"></span>`);
+    private getMaxDuelLevelCalculatorContent(): JQuery {
+        const minDuelLevelOutput = $('<b></b>');
+        const maxDuelLevelOutput = $('<b></b>');
         const duelLevelInput = new this.window.west.gui.Textfield()
             .setId('TWCalc_DuelLevel')
             .setWidth(100)
@@ -48,20 +84,18 @@ export class DuelCalcView implements TW2WindowView<WestCalcWindowTab> {
         this.calcMaxDuelLevel = getMaxDuelLevelFunction(duelLevelInput, maxDuelLevelOutput, minDuelLevelOutput);
         duelLevelInput.addKeyUpListener(this.calcMaxDuelLevel);
 
-        groupFrameContent.append(duelLevelInput.getMainDiv());
-        groupFrameContent.append(
-            $(`<div><span>${this.language.getTranslation(69)}:&nbsp;</span></div>`).append(minDuelLevelOutput),
-        );
-        groupFrameContent.append(
-            $(`<div><span>${this.language.getTranslation(68)}:&nbsp;</span></div>`).append(maxDuelLevelOutput),
-        );
-
-        return new this.window.west.gui.Groupframe().appendToContentPane(groupFrameContent).getMainDiv();
+        const output = $('<div></div>')
+            .css({ gridTemplateColumns: 'auto max-content', justifyContent: 'start', columnGap: 12 })
+            .append(
+                $('<span></span>').text(this.language.getTranslation(69)),
+                minDuelLevelOutput,
+                $('<span></span>').text(this.language.getTranslation(68)),
+                maxDuelLevelOutput,
+            );
+        return this.getCalculator(63, [duelLevelInput], output);
     }
 
-    private getMotivationCalculatorContent(): HTMLElement {
-        const groupFrameContent = this.window.$(`<div><div><h4>${this.language.getTranslation(64)}</h4></div></div>`);
-
+    private getMotivationCalculatorContent(): JQuery {
         const duelLevelInput1 = new this.window.west.gui.Textfield()
             .setId('TWCalc_DuelLevel1')
             .setWidth(100)
@@ -80,12 +114,14 @@ export class DuelCalcView implements TW2WindowView<WestCalcWindowTab> {
         const motivationInput = new this.window.west.gui.Textfield()
             .setId('TWCalc_DuelLevelMotivation')
             .setWidth(100)
-            .setLabel(`<img alt="" src="images/job/motivation.png"> ${this.language.getTranslation(71)}`)
+            .setLabel(
+                `<img alt="" src="images/job/motivation.png" style="vertical-align: middle"> ${this.language.getTranslation(71)}`,
+            )
             .onlyNumeric()
             // 0 until the game loads it with the duel or saloon window
             .setValue(Math.round((duelMotivation || 1) * 100));
 
-        const output = $(`<div style="margin-top: 16px"></div>`);
+        const output = $('<div></div>');
 
         this.calcExperience = getDuelExperienceFunction(
             duelLevelInput1,
@@ -100,13 +136,7 @@ export class DuelCalcView implements TW2WindowView<WestCalcWindowTab> {
             .click(this.calcExperience)
             .getMainDiv();
 
-        groupFrameContent.append($(`<div></div>`).append(duelLevelInput1.getMainDiv()));
-        groupFrameContent.append($(`<div></div>`).append(duelLevelInput2.getMainDiv()));
-        groupFrameContent.append($(`<div></div>`).append(motivationInput.getMainDiv()));
-        groupFrameContent.append($(`<div></div>`).append(calcButton));
-        groupFrameContent.append($(`<div></div>`).append(output));
-
-        return new this.window.west.gui.Groupframe().appendToContentPane(groupFrameContent).getMainDiv();
+        return this.getCalculator(64, [duelLevelInput1, duelLevelInput2, motivationInput], output, calcButton);
     }
 }
 

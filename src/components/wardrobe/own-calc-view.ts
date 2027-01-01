@@ -1,7 +1,7 @@
 import { CatchErrors } from '../error-tracker/catch-errors';
 import { CharacterSkills, SkillKey, TheWestWindow, WearSlotKey } from '../../@types/the-west';
 import { ErrorTracker } from '../error-tracker/error-tracker';
-import { getViewName } from './wearable-view';
+import { getViewName, getWearableAction } from './wearable-view';
 import { inject, singleton } from 'tsyringe';
 import { Language } from '../language/language';
 import { Logger } from '../logger/logger';
@@ -211,17 +211,9 @@ export class OwnCalcView {
                     }
 
                     actions.append(
-                        $(
-                            '<div style="' +
-                                'background: url(/images/tw2gui/iconset.png) repeat -32px 80px;' +
-                                'width: 16px;' +
-                                'height: 16px;' +
-                                'display: inline-block;' +
-                                'cursor: pointer;' +
-                                'margin-right: 8px"></div>',
-                        )
-                            .attr('title', this.language.getTranslation(169))
-                            .on('click', () => this.showOwnCalcConfigDialog(wearable)),
+                        getWearableAction(this.window, 'eye', this.language.getTranslation(169), () =>
+                            this.showOwnCalcConfigDialog(wearable),
+                        ),
                     );
 
                     this.logger.log('show own calc wearable id = ' + wearable.id, wearable);
