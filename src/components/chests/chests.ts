@@ -3,9 +3,14 @@ import { Component } from '../component.types';
 import { Config } from '../config/config';
 import { ErrorTracker } from '../error-tracker/error-tracker';
 import { inject, singleton } from 'tsyringe';
-import { InvisibleError } from '../error-tracker/invisible-error';
-import { ItemUseWindowXHRResponse, TheWestWindow } from '../../@types/the-west';
+import { ItemUseWindowXHRResponse, TheWestWindow, XHRErrorResponse } from '../../@types/the-west';
 import { Logger } from '../logger/logger';
+
+// Ajax.remoteCall passes the game route separately from jQuery's serialized request data.
+interface GameRequest extends JQuery.AjaxSettings {
+    window?: string;
+    action?: string;
+}
 
 @singleton()
 export class Chests implements Component {
@@ -17,67 +22,66 @@ export class Chests implements Component {
     ) {}
 
     @CatchErrors('Chests.init')
-    init(): any {
-        const toolkit = this.window.ItemUse.doItOrigin ? 'doItOrigin' : 'doIt';
-        const originalFn = this.window.ItemUse[toolkit];
-        if (typeof originalFn === 'undefined') {
-            return;
-        }
-        let newStr: string | undefined;
-        try {
-            const str = originalFn.toString();
-            // quote-agnostic anchor: some minified builds emit the signal with double quotes
-            const match = str.match(/EventHandler\.signal\(['"]item_used['"]/);
-            if (!match || match.index === undefined) {
-                // fail loudly & harmlessly instead of building broken code from a -1 position
-                throw new Error('item_used anchor not found in ItemUse.doIt');
+    init(): void {
+        // Observe item use without replacing the game's handler or other add-ons' wrappers.
+        this.window.$.ajaxPrefilter('json', (_, request: GameRequest, xhr) => {
+            // The prefilter also sees unrelated game requests.
+            if (request.window !== 'itemuse' || request.action !== 'use_item') {
+                return;
             }
-            const pos = match.index;
-            const body = str.substr(0, pos) + 'TW_Calc.trackChest(itemId,res);' + str.substr(pos);
-            this.logger.log('patching the chest handler...', body);
-            newStr = `ItemUse.${toolkit} = ${body}`;
-            eval(newStr);
-        } catch (e: unknown) {
-            const error = e as Error;
-            this.logger.error('error while patching the chest handler', newStr);
-            // rollback
-            this.window.ItemUse[toolkit] = originalFn;
-            // add the patched code to the error message
-            error.message = `${error.message}\n\n${newStr}`;
-            // propagate error, so it is caught and tracked later
-            throw InvisibleError.of(error);
-        }
+
+            // Keep each response paired with its own item ID from the original, unserialized options.
+            const itemId = typeof request.data === 'object' ? Number(request.data?.item_id) : NaN;
+            if (!Number.isSafeInteger(itemId) || itemId <= 0) {
+                return this.logger.warn('Cannot track an item use without a valid item ID');
+            }
+
+            // Only successful uses can award chest contents.
+            xhr.done((response: ItemUseWindowXHRResponse | XHRErrorResponse | null) => {
+                if (!response || response.error) {
+                    return;
+                }
+
+                // The game registers its inventory callback after this prefilter. Let it finish first.
+                queueMicrotask(() => {
+                    try {
+                        this.trackChest(itemId, response);
+                    } catch (error) {
+                        // Error reporting uses the same JSONP transport as the export.
+                        this.logger.error('Failed to report a chest tracking error', error);
+                    }
+                });
+            });
+        });
     }
 
     @CatchErrors('Chests.trackChest')
     trackChest(chestId: number, resObj: ItemUseWindowXHRResponse): void {
+        // Ordinary item uses may not have any rewards to export.
         this.logger.log('tracking chest...', chestId, resObj);
-        const { Game, $ } = this.window;
-        if (!resObj.msg || !resObj.msg.effects) {
-            return this.logger.log('not tracking chest because there are no effect in response object');
+        const effects = resObj.msg?.effects;
+        if (!effects) {
+            return this.logger.log('not tracking chest because the response has no effects');
         }
-        resObj.msg.effects.forEach(effect => {
-            if (effect.type == 'lottery' || effect.type == 'content') {
-                const url = this.config.website + '/service/chest-export';
-                const data = {
-                    chest: chestId,
-                    count: 1,
-                    content: {} as Record<number, number>,
-                    version: Game.version,
-                };
-                (effect.items || []).forEach(item => {
-                    data.content[item.item_id] = item.count;
-                });
-                this.logger.log('sending a request to ' + url + ' with data', data);
-                $.get(
-                    url,
-                    data,
-                    () => {
-                        this.logger.log('chest successfully tracked');
-                    },
-                    'jsonp',
-                );
+
+        const url = this.config.website + '/service/chest-export';
+
+        // Each chest effect represents a separate draw, even when several arrive together.
+        for (const effect of effects) {
+            // Other effects, such as learning a recipe, do not contain chest rewards.
+            if (effect.type !== 'lottery' && effect.type !== 'content') continue;
+
+            const content: Record<number, number> = {};
+
+            // Index the rewards by item ID for the chest export service.
+            for (const item of effect.items ?? []) {
+                content[item.item_id] = item.count;
             }
-        });
+
+            // Keep the game's version with the draw so rewards can be compared across releases.
+            const data = { chest: chestId, count: 1, content, version: this.window.Game.version };
+            this.logger.log('sending a request to ' + url + ' with data', data);
+            this.window.$.get(url, data, () => this.logger.log('chest successfully tracked'), 'jsonp');
+        }
     }
 }
