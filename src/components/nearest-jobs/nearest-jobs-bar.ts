@@ -107,12 +107,14 @@ export class NearestJobsBar {
         const content = scrollPane.getContentPane();
         const tileCount = content.children().length;
         const rowWidth = Math.min(tileCount, maxTilesPerRow) * tileSize;
-        const scrollbarWidth = tileCount > maxTilesPerRow ? 15 : 0;
         content.width(rowWidth);
+
+        // Leave a 5px gap before the 15px scrollbar without changing where tiles wrap.
+        const scrollbarSpace = tileCount > maxTilesPerRow ? 15 + 5 : 0;
 
         // Align shorter rows to the full row's left edge without stretching the frame.
         const unusedWidth = maxTilesPerRow * tileSize - rowWidth;
-        bar.css({ position: 'relative', left: -unusedWidth / 2, width: rowWidth + scrollbarWidth });
+        bar.css({ position: 'relative', left: -unusedWidth / 2, width: rowWidth + scrollbarSpace });
         return bar.append(scrollPane.getMainDiv());
     }
 
