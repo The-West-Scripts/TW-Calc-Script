@@ -2,6 +2,7 @@ import { CatchErrors } from '../error-tracker/catch-errors';
 import { Component } from '../component.types';
 import { DuelBarPosition, DuelWindowPlayer, OnNearbyPlayersChangeCallback } from './duel-bar.types';
 import { ErrorTracker } from '../error-tracker/error-tracker';
+import { getIconButton } from '../tw2-window/icon-button';
 import { inject, singleton } from 'tsyringe';
 import { Language } from '../language/language';
 import { Logger } from '../logger/logger';
@@ -91,10 +92,19 @@ export class DuelBar implements Component {
     }
 
     private getMainDiv(players: Array<DuelWindowPlayer>): JQuery {
-        const bar = $(
-            `<div style="text-align: center; width: 620px; height: 88px; position: relative; margin: 4px 0 4px 0;"></div>`,
-        );
+        // Center just the portraits, even when the jobs bar makes the shared container wider.
+        const gap = 5;
+        const bar = this.window.$('<div></div>').css({
+            display: 'flex',
+            position: 'relative',
+            width: 'max-content',
+            alignItems: 'flex-start',
+            gap,
+            height: 88,
+            margin: '4px auto',
+        });
 
+        // Keep each player's duel and profile actions anchored to their portrait.
         players.forEach(player => {
             const wayTime = this.window.GameMap.calcWayTime(this.window.Character.position, {
                 x: player.character_x,
@@ -103,7 +113,7 @@ export class DuelBar implements Component {
 
             const title = `${this.language.getTranslation(246)} ${player.player_name} (${wayTime.formatDuration()})`;
             const avatar = this.window.$(`
-                <div style="display: inline-block; margin-right: 5px; cursor:pointer; position:relative; float: left;">
+                <div style="cursor: pointer; position: relative;">
                     <div class="duel-bar-avatar">${player.avatar}</div>
                     <div style="color: #F8C57C; top: 5px; position: absolute; text-align: center; width: 100%; font-weight: bold; text-shadow: 1px 1px 1px black; font-size: 11px;">
                         ${player.duellevel}                    
@@ -152,17 +162,11 @@ export class DuelBar implements Component {
             bar.append(avatar);
         });
 
-        bar.append(
-            `<div class="tw2gui_window_buttons_close" style="position: absolute; right: -15px; top: 0;" title="${this.language.getTranslation(
-                189,
-            )} ${this.language.getTranslation(247)}"></div>`,
-        )
-            .find('.tw2gui_window_buttons_close')
-            .on('click', () => {
-                this.westCalc.window.openSettings(SettingNumber.DuelBar);
-            });
-
-        return bar;
+        // Keep the gear at the top right without counting it in the width of the row.
+        const settings = getIconButton(this.window, 'gear', this.language.getTranslation(191), () =>
+            this.westCalc.window.openSettings(SettingNumber.DuelBar),
+        );
+        return bar.append(settings.css({ position: 'absolute', top: 0, left: '100%', marginLeft: gap }));
     }
 
     private onNearbyPlayersChange(callback: OnNearbyPlayersChangeCallback): void {

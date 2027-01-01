@@ -37,6 +37,7 @@ export namespace tw2gui {
 
     export interface TextInputDialog {
         addButton(text: string, cb?: (value: string) => void): TextInputDialog;
+        getMainDiv(): JQuery;
         setTitle(title: string): TextInputDialog;
         setText(text: string): TextInputDialog;
         setPlaceholder(placeholder: string): TextInputDialog;

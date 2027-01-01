@@ -3,6 +3,7 @@ import { ErrorTracker } from '../error-tracker/error-tracker';
 import { inject, singleton } from 'tsyringe';
 import { Language } from '../language/language';
 import { Logger } from '../logger/logger';
+import { renameSet } from './wearable-view';
 import { Storage } from '../storage/storage';
 import { StorageKey } from '../storage/storage.types';
 import { TheWestWindow } from '../../@types/the-west';
@@ -88,6 +89,7 @@ export class WardrobeView {
                 list: () => {
                     return this.getList().map(({ id, name }) => ({ id, name }));
                 },
+                rename: (id, name) => this.setList(renameSet(this.getList(), id, name)),
                 remove: (id: number) => {
                     const newList = this.getList().filter(obj => obj.id !== id);
                     this.setList(newList);

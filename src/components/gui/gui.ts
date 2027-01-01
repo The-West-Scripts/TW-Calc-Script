@@ -124,7 +124,7 @@ export class Gui implements Component {
                     text-align: center;                      
                     left: 50%;
                     margin-top: 10px;
-                    max-width: 620px;
+                    width: max-content;
                     position: absolute;
                     top: ${posTop}px;
                     z-index: 19;
@@ -168,7 +168,7 @@ export class Gui implements Component {
                     -o-transform: translateX(-50%);
                     transform: translateX(-50%);
                     text-align: center;
-                    max-width: 620px;
+                    width: max-content;
                     position: absolute;
                     bottom: 97px;"></div>`,
         );

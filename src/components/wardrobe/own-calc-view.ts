@@ -1,7 +1,8 @@
 import { CatchErrors } from '../error-tracker/catch-errors';
 import { CharacterSkills, SkillKey, TheWestWindow, WearSlotKey } from '../../@types/the-west';
 import { ErrorTracker } from '../error-tracker/error-tracker';
-import { getViewName, getWearableAction } from './wearable-view';
+import { getIconButton } from '../tw2-window/icon-button';
+import { getViewName, renameSet } from './wearable-view';
 import { inject, singleton } from 'tsyringe';
 import { Language } from '../language/language';
 import { Logger } from '../logger/logger';
@@ -60,22 +61,33 @@ export class OwnCalcView {
 
         const content = dialog.divMain.find('.tw2gui_dialog_content > .tw2gui_dialog_text');
 
-        content.append(this.getSkillsFrame(config, true));
+        content.append(this.getSkillsFrame(config));
         content.append(input.getMainDiv());
     }
 
     @CatchErrors('OwnCalcView.showOwnCalcConfigDialog')
     private showOwnCalcConfigDialog(wearable: OwnCalcWearable): void {
-        const { west } = this.window;
-        const dialog = new west.gui.Dialog(getViewName(this.language, wearable.name))
-            .setWidth(462)
-            .setHeight(294)
+        // Keep the game's five skills per attribute without a second frame or disabled controls.
+        const { $, west, CharacterSkills } = this.window;
+        const skills = $('<div></div>').css({ display: 'grid', gridTemplateColumns: 'repeat(5, max-content)', gap: 4 });
+
+        // Show the set's weights, not the character's current skill points or bonus colors.
+        for (const key of CharacterSkills.allSkillKeys) {
+            const weight = wearable.config[key];
+            const skill = CharacterSkills.getSkill(key).getSkillImage();
+            const label = skill.find('.skillpoints_label').removeClass('text_green').text(weight);
+
+            // Highlight positive weights without covering the native skill background.
+            if (weight > 0) {
+                label.css('color', '#ffe484');
+            }
+            skills.append(skill);
+        }
+
+        // Let the dialog size and center itself around the finished grid.
+        new west.gui.Dialog(getViewName(this.language, wearable.name), skills)
             .addButton(this.language.getTranslation(162))
             .show();
-
-        dialog.divMain
-            .find('.tw2gui_dialog_content > .tw2gui_dialog_text')
-            .append(this.getSkillsFrame(wearable.config, false));
     }
 
     @CatchErrors('OwnCalcView.addOwnCalcWearable')
@@ -94,46 +106,37 @@ export class OwnCalcView {
         return wearable;
     }
 
-    /**
-     * Creates a skill frame, object from defaults will be mutated.
-     * @param defaults
-     * @param configurable
-     * @private
-     */
     @CatchErrors('OwnCalcView.getSkillsFrame')
-    private getSkillsFrame(defaults: Record<SkillKey, number>, configurable: boolean) {
+    private getSkillsFrame(config: Record<SkillKey, number>) {
+        // Leave room for five editable skill controls per row in the new-set dialog.
         const { $, west, CharacterSkills } = this.window;
         const skillsFrame = $(
             '<div style="width: 432px; margin-left: auto; margin-right: auto; text-align: center;"></div>',
         );
+
+        // Each control updates its own weight in the draft set.
         CharacterSkills.allSkillKeys.forEach(skillKey => {
-            const startValue = defaults[skillKey];
-            const maxValue = configurable ? Infinity : defaults[skillKey];
-            const minValue = configurable ? 0 : defaults[skillKey];
-            // callback when plus/minus button is clicked
+            // Keep the displayed value and the saved weight in sync at the zero boundary.
             const callbackPlusMinus = (event: ClickEvent) => {
-                const displayValue = $(event.currentTarget).parent().find('.displayValue');
-                let value = defaults[skillKey];
-                if ($(event.currentTarget).hasClass('butPlus')) {
-                    value = Math.min(maxValue, value + 1);
-                } else if ($(event.currentTarget).hasClass('butMinus')) {
-                    value = Math.max(0, value - 1);
-                }
-                $(displayValue).val(value.toString());
-                defaults[skillKey] = value;
+                const button = $(event.currentTarget);
+                const delta = button.hasClass('butPlus') ? 1 : -1;
+                config[skillKey] = Math.max(0, config[skillKey] + delta);
+                button.parent().find('.displayValue').val(config[skillKey]);
             };
-            // skillBox
+
+            // Use the native skill picker only when the weights can be edited.
+            const id = 'TWCalc_Wardrobe_' + skillKey;
             const skillBox = CharacterSkills.getSkill(skillKey).getSkillPMBox(
-                'TWCalc_Wardrobe_' + skillKey,
+                id,
                 {},
                 {
-                    id: 'TWCalc_Wardrobe_' + skillKey,
-                    min_value: minValue,
-                    start_value: startValue,
-                    max_value: maxValue,
+                    id,
+                    min_value: 0,
+                    start_value: config[skillKey],
+                    max_value: Infinity,
                     extra_points: 0,
-                    callbackPlus: (event: ClickEvent) => callbackPlusMinus(event),
-                    callbackMinus: (event: ClickEvent) => callbackPlusMinus(event),
+                    callbackPlus: callbackPlusMinus,
+                    callbackMinus: callbackPlusMinus,
                 },
             );
             skillsFrame.append(skillBox);
@@ -198,6 +201,7 @@ export class OwnCalcView {
                 list: () => {
                     return this.getList().map(({ id, name }) => ({ id, name }));
                 },
+                rename: (id, name) => this.setList(renameSet(this.getList(), id, name)),
                 remove: (id: number) => {
                     const newList = this.getList().filter(obj => obj.id !== id);
                     this.setList(newList);
@@ -211,7 +215,7 @@ export class OwnCalcView {
                     }
 
                     actions.append(
-                        getWearableAction(this.window, 'eye', this.language.getTranslation(169), () =>
+                        getIconButton(this.window, 'eye', this.language.getTranslation(169), () =>
                             this.showOwnCalcConfigDialog(wearable),
                         ),
                     );
