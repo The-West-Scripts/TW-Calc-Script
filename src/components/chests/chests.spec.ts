@@ -10,15 +10,17 @@ describe('Chests', () => {
     let prefilter: jasmine.Spy;
     let get: jasmine.Spy;
     let track: jasmine.Spy;
+    let logError: jasmine.Spy;
 
     beforeEach(() => {
         prefilter = spyOn($, 'ajaxPrefilter');
         get = spyOn($, 'get');
         track = jasmine.createSpy('track');
+        logError = jasmine.createSpy('error');
         const game = new Mock<Game>({ version: 2.266 }).Object;
         const chests = new Chests(
             { $, Game: game } as TheWestWindow,
-            new Mock<Logger>({ log: Mock.ANY_FUNC, warn: Mock.ANY_FUNC }).Object,
+            new Mock<Logger>({ log: Mock.ANY_FUNC, warn: Mock.ANY_FUNC, error: logError }).Object,
             new Config(),
             new Mock<ErrorTracker>({ track }).Object,
         );
@@ -32,7 +34,7 @@ describe('Chests', () => {
         return xhr;
     }
 
-    it('exports each chest with its own request ID when responses arrive out of order', () => {
+    it('exports each chest with its own request ID when responses arrive out of order', async () => {
         const first = request(123);
         const second = request(456);
         const onUsed = jasmine.createSpy('onUsed');
@@ -41,6 +43,7 @@ describe('Chests', () => {
 
         second.resolve({ msg: { effects: [{ type: 'lottery', items: [{ item_id: 8, count: 1 }] }] } });
         first.resolve(result);
+        await Promise.resolve();
 
         expect(onUsed).toHaveBeenCalledOnceWith(result);
         expect(get.calls.allArgs().map(args => args[1])).toEqual([
@@ -50,13 +53,31 @@ describe('Chests', () => {
         expect(track).not.toHaveBeenCalled();
     });
 
-    it('ignores unrelated requests, unsuccessful uses and non-chest effects', () => {
+    it('lets the game finish item use even if both export and error reporting throw', async () => {
+        const exportError = new Error('export failed');
+        const reportError = new Error('error reporting failed');
+        get.and.throwError(exportError);
+        track.and.throwError(reportError);
+        const onUsed = jasmine.createSpy('onUsed');
+        const result = { msg: { effects: [{ type: 'content', items: [] }] } };
+
+        request(123).done(onUsed).resolve(result);
+
+        expect(onUsed).toHaveBeenCalledOnceWith(result);
+        expect(get).not.toHaveBeenCalled();
+        await Promise.resolve();
+        expect(track).toHaveBeenCalledOnceWith(exportError, 'Chests.trackChest');
+        expect(logError).toHaveBeenCalledWith(jasmine.any(String), reportError);
+    });
+
+    it('ignores unrelated requests, unsuccessful uses and non-chest effects', async () => {
         const msg = { effects: [{ type: 'content', items: [{ item_id: 7, count: 2 }] }] };
         request(123, 'shop').resolve({ msg });
         request(123, 'itemuse', 'preview').resolve({ msg });
         request(123).resolve({ error: true, msg });
         request(123).reject();
         request(123).resolve({ msg: { effects: [{ type: 'learn_recipe' }] } });
+        await Promise.resolve();
 
         expect(get).not.toHaveBeenCalled();
         expect(track).not.toHaveBeenCalled();

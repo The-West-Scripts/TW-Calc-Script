@@ -78,7 +78,8 @@ Game functions we override (these break first when the game changes):
 | `west.wof.WofDotdCardgameWindow.requestData`      | `src/components/tombola/wof-patch.ts`           | export Day of the Dead spins                  |
 
 - `src/components/chests/chests.ts` observes `Ajax.remoteCall('itemuse', 'use_item')` via a jQuery JSON prefilter.
-  It reads `data.item_id` from the original request options and `msg.effects` from the response, without patching `ItemUse.doIt`.
+  It reads `data.item_id` from the original options and defers exporting `msg.effects` until the game's inventory callback finishes.
+- `NearestJobs` shares the `jqXHR` returned by `Ajax.get('map', 'get_minimap')` so pending job starts run in click order.
 - `west.wof.*` may not exist at startup, so `wof-patch.ts` polls until it does.
 
 Game requests we send:

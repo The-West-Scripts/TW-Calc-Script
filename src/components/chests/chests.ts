@@ -32,9 +32,18 @@ export class Chests implements Component {
                 return this.logger.warn('Cannot track an item use without a valid item ID');
             }
             xhr.done((response: ItemUseWindowXHRResponse | XHRErrorResponse | null) => {
-                if (response && !response.error) {
-                    this.trackChest(itemId, response);
+                if (!response || response.error) {
+                    return;
                 }
+                // The game registers its inventory callback after this prefilter. Let it finish first.
+                queueMicrotask(() => {
+                    try {
+                        this.trackChest(itemId, response);
+                    } catch (error) {
+                        // Error reporting uses the same JSONP transport as the export.
+                        this.logger.error('Failed to report a chest tracking error', error);
+                    }
+                });
             });
         });
     }
