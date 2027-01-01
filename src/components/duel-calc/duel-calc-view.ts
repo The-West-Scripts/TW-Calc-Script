@@ -26,7 +26,7 @@ export class DuelCalcView implements TW2WindowView<WestCalcWindowTab> {
     getMainDiv(): JQuery {
         const { $, west } = this.window;
         const content = $('<div></div>')
-            .css({ display: 'grid', gap: 18, padding: '8px 12px' })
+            .css({ display: 'grid', gap: 10, padding: '4px 12px' })
             .append(this.getMaxDuelLevelCalculatorContent(), '<hr>', this.getMotivationCalculatorContent());
         return $(new west.gui.Scrollpane().appendContent(content).getMainDiv());
     }
@@ -38,9 +38,9 @@ export class DuelCalcView implements TW2WindowView<WestCalcWindowTab> {
         const { $ } = this.window;
         const body = $('<div></div>').css({
             display: 'grid',
-            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+            gridTemplateColumns: '45% minmax(0, 1fr)',
             gridAutoRows: 'minmax(30px, auto)',
-            gap: '6px 32px',
+            gap: '6px 24px',
             marginTop: 10,
         });
         for (const field of fields) {
