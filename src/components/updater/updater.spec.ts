@@ -1,3 +1,4 @@
+import $ from 'jquery';
 import { Config } from '../config/config';
 import { ErrorTracker } from '../error-tracker/error-tracker';
 import { Language } from '../language/language';
@@ -10,6 +11,7 @@ import { Updater } from './updater';
 
 describe('Updater', () => {
     let get: jasmine.Spy;
+    let request: JQuery.Deferred<unknown>;
     let open: jasmine.Spy;
     let win: UpdateWindow;
     let track: jasmine.Spy;
@@ -18,8 +20,13 @@ describe('Updater', () => {
     let setString: jasmine.Spy;
 
     function createUpdater(version: string): Updater {
-        // Keep requests and update notices isolated from the test runner's document.
-        get = jasmine.createSpy('get');
+        // The script callback and jQuery's transport can finish independently.
+        get = jasmine.createSpy('get').and.callFake(() => {
+            request = $.Deferred();
+            return request;
+        });
+
+        // Keep update notices isolated from the test runner's document.
         open = jasmine.createSpy('open');
         remove = jasmine.createSpy('remove');
         setString = jasmine.createSpy('setString');
@@ -70,7 +77,10 @@ describe('Updater', () => {
     it('installs the response handler before requesting an update and skips the fallback after normal startup', () => {
         // assemble
         const updater = createUpdater('2.11.7+ae726');
-        get.and.callFake(() => respond('2.11.8'));
+        get.and.callFake(() => {
+            respond('2.11.8');
+            return $.Deferred();
+        });
 
         // act
         scheduleUpdateFallback(win);
@@ -108,6 +118,7 @@ describe('Updater', () => {
 
         // act
         respond('99.0.0', '', '2');
+        request.reject({ status: 200 }, 'parsererror');
 
         // assert
         const link = win.document.querySelector('a');
@@ -141,13 +152,79 @@ describe('Updater', () => {
         // act
         updater.init();
         respond('99.0.0', '', '2');
+        request.reject({ status: 200 }, 'parsererror');
 
         // assert
         expect(get).toHaveBeenCalledTimes(1);
+        expect(win.console.error).not.toHaveBeenCalled();
         expect(win.document.querySelectorAll('a').length).toBe(1);
         expect(win.document.querySelector('a')?.textContent).toBe('translation 240');
         expect(remove).toHaveBeenCalledOnceWith(StorageKey.languagePackLastUpdate);
         expect(setString).toHaveBeenCalledOnceWith(StorageKey.languagePackReset, '2');
+    });
+
+    it('lets late startup check again after recovery failed without a reply', () => {
+        // assemble
+        const updater = createUpdater('2.11.7');
+        scheduleUpdateFallback(win);
+        jasmine.clock().tick(5000);
+        request.reject({ status: 503 }, 'error');
+
+        // act
+        updater.init();
+        updater.init();
+
+        // assert
+        expect(get).toHaveBeenCalledTimes(2);
+
+        // act
+        respond('99.0.0', '', '2');
+
+        // assert
+        expect(win.document.querySelector('a')?.textContent).toBe('translation 240');
+        expect(setString).toHaveBeenCalledOnceWith(StorageKey.languagePackReset, '2');
+    });
+
+    it('keeps the joined handler when a slow recovery check eventually fails', () => {
+        // assemble
+        const updater = createUpdater('2.11.7');
+        scheduleUpdateFallback(win);
+        jasmine.clock().tick(5000);
+
+        // act
+        updater.init();
+        jasmine.clock().tick(60000);
+
+        // assert
+        expect(get).toHaveBeenCalledTimes(1);
+
+        // act
+        request.reject({ status: 503 }, 'error');
+        respond('99.0.0', '', '2');
+
+        // assert
+        expect(get).toHaveBeenCalledTimes(2);
+        expect(win.document.querySelectorAll('a').length).toBe(1);
+        expect(win.document.querySelector('a')?.textContent).toBe('translation 240');
+        expect(remove).toHaveBeenCalledOnceWith(StorageKey.languagePackLastUpdate);
+    });
+
+    it('stops after one failed retry even across repeated startup and recovery', () => {
+        // assemble
+        const updater = createUpdater('2.11.7');
+        scheduleUpdateFallback(win);
+        updater.init();
+
+        // act
+        request.reject({ status: 503 }, 'error');
+        request.reject({ status: 503 }, 'error');
+        updater.init();
+        jasmine.clock().tick(15000);
+
+        // assert
+        expect(get).toHaveBeenCalledTimes(2);
+        expect(win.document.querySelector('a')).toBeNull();
+        expect(remove).not.toHaveBeenCalled();
     });
 
     it('keeps a translated download link available if the game button cannot open a tab', () => {
@@ -208,7 +285,7 @@ describe('Updater', () => {
         expect(track).toHaveBeenCalledOnceWith(error, 'Updater.init');
 
         // assemble
-        get.and.stub();
+        get.and.returnValue($.Deferred());
 
         // act
         jasmine.clock().tick(10000);

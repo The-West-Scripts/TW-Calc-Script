@@ -54,8 +54,8 @@ export function scheduleUpdateFallback(window: Window): void {
 /**
  * TWCalc_updaterCallback is both the JSONP entry point and the page's duplicate-request guard.
  * Normal startup can join a pending recovery request. If recovery already handled the reply,
- * only replay the cache reset, never the prompt. Only a synchronous send failure releases
- * the callback; the timer is not a retry loop for slow or failed network responses.
+ * only replay the cache reset, never the prompt. Normal startup gets one retry if the
+ * first request failed without a reply, regardless of when it joined the check.
  */
 export function checkForUpdates(window: UpdateWindow, installedVersion: string, onResponse?: UpdateHandler): void {
     // The first caller owns the request, but translations may become available while it is in flight.
@@ -67,6 +67,7 @@ export function checkForUpdates(window: UpdateWindow, installedVersion: string, 
     // Compare releases, not the commit suffix added to local development builds.
     const version = installedVersion.split('+')[0];
     let received: UpdaterResponse | undefined;
+    let firstAttemptFailed = false;
     const callback: UpdateCallback = response => {
         // Never show the same update twice, even if the service invokes the callback again.
         if (received) return;
@@ -91,32 +92,56 @@ export function checkForUpdates(window: UpdateWindow, installedVersion: string, 
         }
     };
 
-    // A late initializer still needs the reset marker, even if the player dismissed the link.
+    // Late startup needs the reset marker after a reply, or a fresh request after a failure.
     callback.attach = handler => {
         if (onResponse) return;
         onResponse = handler;
-        if (received) handler(received, version, false);
+        if (received) return handler(received, version, false);
+        if (firstAttemptFailed) send();
     };
 
-    // Send only after registration: the service invokes the callback directly from the JSONP response.
+    // Keep the same JSONP callback and handler across both attempts and duplicate injections.
     window.TWCalc_updaterCallback = callback;
-    try {
-        window.$.get(
-            WEBSITE + '/service/updater',
-            {
-                name: window.Character.name,
-                id: window.Character.playerId,
-                world: window.Game.gameURL,
-                locale: window.Game.locale,
-                TWCalc: version,
-            },
-            () => undefined,
-            'jsonp',
-        );
-    } catch (error) {
-        // A synchronous failure did not start a request. Leave the fallback free to retry.
-        delete window.TWCalc_updaterCallback;
-        throw error;
+    send();
+
+    function send(): void {
+        // Read the current player and world even if recovery started before the game UI.
+        let request: JQuery.jqXHR;
+        try {
+            request = window.$.get(
+                WEBSITE + '/service/updater',
+                {
+                    name: window.Character.name,
+                    id: window.Character.playerId,
+                    world: window.Game.gameURL,
+                    locale: window.Game.locale,
+                    TWCalc: version,
+                },
+                () => undefined,
+                'jsonp',
+            );
+        } catch (error) {
+            // Report a thrown retry here: it can run after the initializer has returned.
+            if (firstAttemptFailed) {
+                window.console.error('TW-Calc: update retry failed', error);
+                return;
+            }
+
+            // A synchronous failure did not start a request. Leave the fallback free to retry.
+            delete window.TWCalc_updaterCallback;
+            throw error;
+        }
+
+        // jQuery can report parsererror after the service called our fixed JSONP callback.
+        request.fail((_xhr, status) => {
+            if (received) return;
+            window.console.error('TW-Calc: update check failed', status);
+
+            // Retry once with the normal handler, now if it joined or on attachment otherwise.
+            if (firstAttemptFailed) return;
+            firstAttemptFailed = true;
+            if (onResponse) send();
+        });
     }
 }
 
