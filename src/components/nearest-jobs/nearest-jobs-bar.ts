@@ -37,7 +37,7 @@ export class NearestJobsBar {
         const tileSize = 54;
         const tileStyle = { verticalAlign: 'top', marginTop: 5, marginBottom: 2 };
 
-        // Center the jobs independently when the duel bar makes the shared container wider.
+        // Center full rows even when the duel bar makes the shared container wider.
         const scrollPane = new this.window.west.gui.Scrollpane();
         scrollPane.verticalBar.hide();
         const bar = this.window.$('<div></div>').css({
@@ -102,14 +102,18 @@ export class NearestJobsBar {
         });
         scrollPane.appendContent(slot.append(editJobs));
 
-        // Fit eight jobs plus Settings before the game's scroll pane takes 15px for its scrollbar.
-        const maxTilesPerRow = 9;
+        // Nine jobs and Settings fit on one row. The tenth job pushes Settings onto the next row.
+        const maxTilesPerRow = 10;
         const content = scrollPane.getContentPane();
         const tileCount = content.children().length;
         const rowWidth = Math.min(tileCount, maxTilesPerRow) * tileSize;
         const scrollbarWidth = tileCount > maxTilesPerRow ? 15 : 0;
         content.width(rowWidth);
-        return bar.width(rowWidth + scrollbarWidth).append(scrollPane.getMainDiv());
+
+        // Align shorter rows to the full row's left edge without stretching the frame.
+        const unusedWidth = maxTilesPerRow * tileSize - rowWidth;
+        bar.css({ position: 'relative', left: -unusedWidth / 2, width: rowWidth + scrollbarWidth });
+        return bar.append(scrollPane.getMainDiv());
     }
 
     private getJobStartBtn(job: Job, className: string, duration: number): JQuery {
