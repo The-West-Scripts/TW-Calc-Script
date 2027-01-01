@@ -39,14 +39,7 @@ export class NearestJobs implements Component {
 
     @CatchErrors('NearestJobs.init')
     init(): void {
-        // monkey patch job list
         jobListMonkeyPatch(this.logger, this.window);
-        // the nearest job bar is hidden
-        if (this.settings.get(SettingNumber.NearestJobsBar) === 4) {
-            return;
-        }
-        // fetch the map at the initialization
-        this.getMinimap();
     }
 
     @CatchErrors('NearestJobs.openNearestJobWindowByProductId')
