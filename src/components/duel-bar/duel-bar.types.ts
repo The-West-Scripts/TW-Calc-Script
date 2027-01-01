@@ -6,6 +6,14 @@ export enum DuelBarPosition {
 
 export type OnNearbyPlayersChangeCallback = (players: Array<DuelWindowPlayer>) => void;
 
+export interface DuelSearchResponse {
+    error?: false;
+    oplist: {
+        pclist: Array<DuelWindowPlayer>;
+        next?: boolean;
+    };
+}
+
 export interface DuelWindowPlayer {
     player_id: number;
     character_x: number;

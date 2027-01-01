@@ -1,13 +1,13 @@
 import { CatchErrors } from '../error-tracker/catch-errors';
 import { Component } from '../component.types';
-import { DuelBarPosition, DuelWindowPlayer, OnNearbyPlayersChangeCallback } from './duel-bar.types';
+import { DuelBarPosition, DuelSearchResponse, DuelWindowPlayer, OnNearbyPlayersChangeCallback } from './duel-bar.types';
 import { ErrorTracker } from '../error-tracker/error-tracker';
 import { inject, singleton } from 'tsyringe';
 import { Language } from '../language/language';
 import { Logger } from '../logger/logger';
 import { SettingNumber } from '../settings/settings.types';
 import { Settings } from '../settings/settings';
-import { TheWestWindow } from '../../@types/the-west';
+import { TheWestWindow, XHRErrorResponse } from '../../@types/the-west';
 import { WaitUntil } from '../../utils/wait-until.decorator';
 import { WestCalc } from '../west-calc/west-calc';
 
@@ -175,6 +175,7 @@ export class DuelBar implements Component {
 
         loadNearbyPlayers(
             this.errorTracker,
+            this.logger,
             this.window,
             8,
             this.errorTracker.catchErrors(players => {
@@ -188,6 +189,7 @@ export class DuelBar implements Component {
 
 function loadNearbyPlayers(
     errorTracker: ErrorTracker,
+    logger: Logger,
     w: TheWestWindow,
     maxPlayers: number,
     callback: (players: Array<DuelWindowPlayer>) => void,
@@ -202,8 +204,14 @@ function loadNearbyPlayers(
             {
                 page,
             },
-            errorTracker.catchErrors((response: { oplist: { pclist: Array<DuelWindowPlayer> } }) => {
-                const players = response.oplist.pclist;
+            errorTracker.catchErrors((response: DuelSearchResponse | XHRErrorResponse | null) => {
+                if (response?.error) {
+                    return logger.warn('Unable to load nearby players:', response.msg);
+                }
+                if (!response || !Array.isArray(response.oplist?.pclist)) {
+                    return logger.warn('Invalid duel search response: expected an opponent list');
+                }
+                const { pclist: players, next } = response.oplist;
 
                 players.forEach(player => {
                     if (
@@ -214,8 +222,7 @@ function loadNearbyPlayers(
                     }
                 });
 
-                // if we reached the maxPlayers limit or there are no players nearby call the callback
-                if (output.length >= maxPlayers || !players.length) {
+                if (output.length >= maxPlayers || !players.length || next === false) {
                     sortPlayersByDistance(w, output);
                     callback(output);
                 } else {
