@@ -209,7 +209,7 @@ export default {
     // Tombola event name for the Independence Day wheel in the selector and results link.
     lang_196: 'Independence Day',
     // Tombola event name shown to players; the internal event key is "octoberfest".
-    lang_197: 'Oktoberfest',
+    lang_197: 'Octoberfest',
     // Tombola event name for the Day of the Dead card game.
     lang_198: 'Day of the Dead',
     // Energy bar tooltip before the current and maximum energy values.
