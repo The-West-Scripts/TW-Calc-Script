@@ -24,34 +24,44 @@ export class Updater implements Component {
 
     @CatchErrors('Updater.init')
     init(): void {
+        // Use the translated dialog when normal startup wins the race with recovery.
         checkForUpdates(this.window, this.config.version, (response, version, updateAvailable) => {
+            // The server can invalidate translations independently of a script release.
             this.resetLanguagePack(response);
             if (updateAvailable) this.showUpdaterWindow(response, version);
         });
     }
 
     private resetLanguagePack(updaterResponse: UpdaterResponse): void {
+        // A storage failure must not prevent the player from downloading a fix.
         try {
+            // Reuse the cached pack until the service changes its reset marker.
             if (
-                !this.storage.has(StorageKey.languagePackReset) ||
-                this.storage.getNumber(StorageKey.languagePackReset) !== Number(updaterResponse.reset_language_pack)
+                this.storage.has(StorageKey.languagePackReset) &&
+                this.storage.getNumber(StorageKey.languagePackReset) === Number(updaterResponse.reset_language_pack)
             ) {
-                this.logger.log('language pack reset');
-                this.storage.remove(StorageKey.languagePackLastUpdate);
-                this.storage.setString(StorageKey.languagePackReset, updaterResponse.reset_language_pack);
+                return;
             }
+
+            // Expire the pack for the next startup without changing the current UI.
+            this.logger.log('language pack reset');
+            this.storage.remove(StorageKey.languagePackLastUpdate);
+            this.storage.setString(StorageKey.languagePackReset, updaterResponse.reset_language_pack);
         } catch (err) {
             this.logger.error('Failed to reset the language pack after checking for updates', err);
         }
     }
 
     private showUpdaterWindow(updaterResponse: UpdaterResponse, currentVersion: string): void {
+        // Preserve the player's language when only the game dialog is missing.
         const Dialog = this.window.west?.gui?.Dialog;
         if (!Dialog) {
             return confirmUpdate(this.window, currentVersion, updaterResponse.version, id =>
                 this.language.getTranslation(id),
             );
         }
+
+        // Show release notes and let the player choose when to install.
         new Dialog(
             this.language.getTranslation(78),
             `<div class="txcenter">${this.language.getTranslation(77)}</div><div><br />${this.language.getTranslation(

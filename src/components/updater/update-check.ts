@@ -3,18 +3,22 @@ import { UPDATE_URL, VERSION, WEBSITE } from '../../constants';
 import type { TheWestWindow } from '../../@types/the-west';
 import type { UpdaterResponse } from './updater.types';
 
+// Both paths share the callback name expected by the update service.
 export type UpdateWindow = TheWestWindow & {
     TWCalc_updaterCallback?: (response: UpdaterResponse) => void;
 };
 
-// Give the normal language fetch (4s) time to finish. Recovery needs neither the menu nor the app container.
 export function scheduleUpdateFallback(window: Window): void {
+    // Give the normal language fetch (4s) time to finish without waiting on the app or menu.
     const game = window as UpdateWindow;
     const timer = setInterval(() => {
+        // Normal startup or another injection may already own the check.
         if (game.TWCalc_updaterCallback) {
             clearInterval(timer);
             return;
         }
+
+        // The service needs a real player and world even when the game UI never loads.
         if (
             !game.Game?.gameURL ||
             !game.Game.locale ||
@@ -23,6 +27,8 @@ export function scheduleUpdateFallback(window: Window): void {
         ) {
             return;
         }
+
+        // Try recovery once and report failures without relying on the app's error tracker.
         clearInterval(timer);
         try {
             checkForUpdates(game, VERSION);
@@ -37,11 +43,16 @@ export function checkForUpdates(
     installedVersion: string,
     onResponse?: (response: UpdaterResponse, version: string, updateAvailable: boolean) => void,
 ): void {
-    // The service calls this fixed global. Claim it before sending, including across duplicate injections.
+    // The first caller owns the service's fixed callback for the rest of the page.
     if (window.TWCalc_updaterCallback) return;
+
+    // Compare releases, not the commit suffix added to local development builds.
     const version = installedVersion.split('+')[0];
     window.TWCalc_updaterCallback = response => {
+        // A player already on the beta should not be prompted to install the stable release.
         const updateAvailable = response.version !== version && response.beta_version !== version;
+
+        // Normal startup handles language cache resets even when no update is available.
         if (onResponse) {
             try {
                 onResponse(response, version, updateAvailable);
@@ -50,10 +61,14 @@ export function checkForUpdates(
                 window.console.error('TW-Calc: update dialog failed, using browser confirmation', error);
             }
         }
+
+        // Bundled English and the browser dialog remain usable if game UI or translations fail.
         if (updateAvailable) {
             confirmUpdate(window, version, response.version);
         }
     };
+
+    // Send only after registration: the service invokes the callback directly from the JSONP response.
     try {
         window.$.get(
             WEBSITE + '/service/updater',
@@ -80,10 +95,12 @@ export function confirmUpdate(
     latest: string,
     translate: (id: 77 | 79 | 111) => string = id => en_us[`lang_${id}`],
 ): void {
+    // Keep the browser prompt usable without the game's HTML dialog.
     const message = `${translate(77)}\n\n${translate(79)}: ${current}\n${translate(111)}: ${latest}`;
     if (window.confirm(message)) downloadUpdate(window);
 }
 
 export function downloadUpdate(window: Window): void {
+    // Avoid reinstalling a cached copy of the previous release.
     window.open(`${UPDATE_URL}?t=${Date.now()}`);
 }

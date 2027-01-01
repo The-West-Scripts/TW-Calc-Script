@@ -6,6 +6,7 @@ export enum DuelBarPosition {
 
 export type OnNearbyPlayersChangeCallback = (players: Array<DuelWindowPlayer>) => void;
 
+// An opponent search may omit the next-page flag on the last page.
 export interface DuelSearchResponse {
     error?: false;
     oplist: {

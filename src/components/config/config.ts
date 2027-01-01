@@ -5,6 +5,7 @@ export type Environment = 'prod' | 'dev' | 'test';
 
 @singleton()
 export class Config {
+    // Keep the game registration and public API aligned with the standalone updater.
     public readonly scriptName = 'The-West Calc';
     public readonly scriptShortName = 'tw-calc';
     public readonly updateUrl = UPDATE_URL;

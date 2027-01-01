@@ -3,6 +3,7 @@ import { container } from 'tsyringe';
 import { TheWestWindow } from './@types/the-west';
 
 export function isGameReady(window: Window): boolean {
+    // Configuration can finish before the character and the menu that hosts our buttons are ready.
     const { $, Game, Character } = window as Partial<TheWestWindow>;
     return (
         typeof $ === 'function' &&
@@ -13,28 +14,29 @@ export function isGameReady(window: Window): boolean {
 }
 
 export function isAlreadyInjected(window: Window): boolean {
-    return typeof (window as any)['TW_Calc'] !== 'undefined';
+    // A previous injection owns the game API registration for this page.
+    return 'TW_Calc' in window && window.TW_Calc !== undefined;
 }
 
-// inject script when the game is ready
 export function inject<T>(
     bootstrapper: (dependencyContainer: DependencyContainer) => T,
     window: Window,
     location: Location,
 ): ReturnType<typeof setInterval> {
+    // Wait for the actual game state rather than assuming a fixed page load time.
     const injectInterval = setInterval(() => {
         if (!isGameReady(window)) {
             return;
         }
-        // clear the injector interval
+
+        // Stop every ready poller, but let only the first one register the script.
         clearInterval(injectInterval);
-        // the script may be injected more than once on the page (e.g. re-injection or an
-        // iframe); only bootstrap once, otherwise TheWestApi.register throws "already registered"
         if (isAlreadyInjected(window)) {
             return;
         }
-        // inject the script
-        (window as any)['TW_Calc'] = injectScript<T>(bootstrapper, location);
+
+        // Publish the API only after bootstrap succeeds.
+        (window as Window & { TW_Calc?: T }).TW_Calc = injectScript(bootstrapper, location);
     }, 250);
     return injectInterval;
 }

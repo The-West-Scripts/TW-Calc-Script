@@ -171,6 +171,7 @@ export class DuelBar implements Component {
     }
 
     private loadNearbyPlayers(callback: (players: Array<DuelWindowPlayer>) => void): void {
+        // Collect enough opponents to fill one bar before replacing the previous list.
         this.logger.log('loading nearby players...');
 
         loadNearbyPlayers(
@@ -179,8 +180,11 @@ export class DuelBar implements Component {
             this.window,
             8,
             this.errorTracker.catchErrors(players => {
+                // Keep newly opened bars and existing bars on the same search result.
                 this.nearbyPlayers = players;
-                this.onNearbyPlayersChangeCallbacks.forEach(callback => callback(players));
+
+                // Refresh each attached bar before notifying the caller.
+                this.onNearbyPlayersChangeCallbacks.forEach(onChange => onChange(players));
                 callback(players);
             }),
         );
@@ -194,40 +198,43 @@ function loadNearbyPlayers(
     maxPlayers: number,
     callback: (players: Array<DuelWindowPlayer>) => void,
 ): void {
-    loadRecursive([], 0);
+    // Each search starts on page zero and shares its results across pages.
+    const output: DuelWindowPlayer[] = [];
+    loadPage(0);
 
-    ////////////
-
-    function loadRecursive(output: Array<DuelWindowPlayer>, page: number) {
+    function loadPage(page: number): void {
+        // Search one page at a time so a full bar stops further requests.
         w.$.post(
             '/game.php?window=duel&action=search_op&h=' + w.Player.h,
-            {
-                page,
-            },
+            { page },
             errorTracker.catchErrors((response: DuelSearchResponse | XHRErrorResponse | null) => {
+                // A failed search is not an empty list. Keep the previous opponents visible.
                 if (response?.error) {
                     return logger.warn('Unable to load nearby players:', response.msg);
                 }
+
+                // Some game responses omit the list without setting the error flag.
                 if (!response || !Array.isArray(response.oplist?.pclist)) {
                     return logger.warn('Invalid duel search response: expected an opponent list');
                 }
+
                 const { pclist: players, next } = response.oplist;
 
-                players.forEach(player => {
-                    if (
-                        output.length < maxPlayers && // if we did not reach the maxPlayers limit
-                        !output.find(otherPlayer => otherPlayer.player_id === player.player_id) // and the player is not in the list already
-                    ) {
-                        output.push(player);
-                    }
-                });
-
-                if (output.length >= maxPlayers || !players.length || !next) {
-                    sortPlayersByDistance(w, output);
-                    callback(output);
-                } else {
-                    loadRecursive(output, page + 1);
+                // Opponents can repeat across pages; only unique players take a slot.
+                for (const player of players) {
+                    if (output.some(other => other.player_id === player.player_id)) continue;
+                    output.push(player);
+                    if (output.length >= maxPlayers) break;
                 }
+
+                // Follow the game's next-page flag, but never continue past an empty page.
+                if (output.length < maxPlayers && players.length && next) {
+                    return loadPage(page + 1);
+                }
+
+                // Rank the complete bar by travel time, not by page.
+                sortPlayersByDistance(w, output);
+                callback(output);
             }),
             'json',
         );

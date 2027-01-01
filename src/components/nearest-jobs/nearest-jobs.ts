@@ -40,6 +40,7 @@ export class NearestJobs implements Component {
 
     @CatchErrors('NearestJobs.init')
     init(): void {
+        // Hidden products need the patch immediately, but the map can wait for a lookup.
         jobListMonkeyPatch(this.logger, this.window);
     }
 
@@ -114,46 +115,51 @@ export class NearestJobs implements Component {
         });
     }
 
-    /**
-     * Fetch minimap data if not fetched already.
-     * @param callback to call when the data are fetched
-     * @param showUserMessage
-     */
     @CatchErrors('NearestJobs.getMinimap')
     getMinimap(callback?: (map: MapAjaxResponse) => void, showUserMessage = false): void {
+        // Both cached and pending actions need the same error handling.
         const onMapReady = () => {
+            // A game error can resolve the request without supplying a usable map.
             const map = this.map;
             if (!map || !callback) return;
+
+            // If a .done handler throws, jQuery skips the remaining actions on this request.
             try {
                 this.errorTracker.execute(() => callback(map));
             } catch (reportError) {
-                // If a .done handler throws, jQuery skips the remaining actions on this request.
                 this.logger.error('Failed to report a minimap callback error', reportError);
             }
         };
 
+        // Once the map is cached, clicks no longer have to wait for the network.
         if (this.map) {
             return onMapReady();
         }
 
-        let request = this.minimapRequest;
-        if (request?.state() !== 'pending') {
-            if (showUserMessage) {
-                new this.window.UserMessage(this.language.getTranslation(143), 'success').show();
-            }
-            request = this.window.Ajax.get<MapAjaxResponse>('map', 'get_minimap', {}, data => {
-                if (data.error) {
-                    return new this.window.UserMessage(this.language.getTranslation(228)).show();
-                }
-                this.map = data;
-            });
-            this.minimapRequest = request;
-            request.always(() => {
-                this.minimapRequest = undefined;
-            });
+        // jQuery runs handlers on the same request in click order.
+        if (this.minimapRequest?.state() === 'pending') {
+            this.minimapRequest.done(onMapReady);
+            return;
         }
 
-        // jQuery runs these in click order after the game's success callback has populated the cache.
+        // Show the loading notification only for the action that starts the request.
+        if (showUserMessage) {
+            new this.window.UserMessage(this.language.getTranslation(143), 'success').show();
+        }
+
+        // Cache a successful response before any waiting job or quest runs.
+        const request = this.window.Ajax.get<MapAjaxResponse>('map', 'get_minimap', {}, data => {
+            if (data.error) {
+                return new this.window.UserMessage(this.language.getTranslation(228)).show();
+            }
+            this.map = data;
+        });
+
+        // Release failed requests so the next click retries without replaying previous actions.
+        this.minimapRequest = request;
+        request.always(() => {
+            this.minimapRequest = undefined;
+        });
         request.done(onMapReady);
     }
 

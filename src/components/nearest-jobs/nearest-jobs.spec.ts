@@ -25,6 +25,7 @@ describe('NearestJobs', () => {
     let nearestJobs: NearestJobs;
 
     beforeEach(() => {
+        // Model the game's jqXHR so each test can control when pending actions run.
         showError = jasmine.createSpy('showError');
         queuedJobs = [];
         get = jasmine
@@ -33,6 +34,8 @@ describe('NearestJobs', () => {
                 request = $.Deferred<MapAjaxResponse>();
                 return request.done(callback);
             });
+
+        // Capture job order and player-facing errors without opening any game windows.
         const window = {
             Character: {},
             JobList: {},
@@ -49,6 +52,8 @@ describe('NearestJobs', () => {
             },
             Ajax: { get },
         } as unknown as TheWestWindow;
+
+        // Keep real callback isolation while intercepting error reports.
         logError = jasmine.createSpy('error');
         const logger = new Mock<Logger>({ log: Mock.ANY_FUNC, error: logError }).Object;
         const language = new Mock<Language>({ getTranslation: id => `translation ${id}` }).Object;
@@ -71,88 +76,134 @@ describe('NearestJobs', () => {
     });
 
     it('loads the minimap on first use rather than during startup, then reuses it', () => {
+        // assemble
+        const loaded = jasmine.createSpy('loaded');
+
+        // act
         jasmine.clock().withMock(() => nearestJobs.init());
+
+        // assert
         expect(track).not.toHaveBeenCalled();
         expect(get).not.toHaveBeenCalled();
 
-        const loaded = jasmine.createSpy('loaded');
+        // act
         nearestJobs.getMinimap(loaded);
         request.resolve(map);
         nearestJobs.getMinimap(loaded);
 
+        // assert
         expect(get).toHaveBeenCalledTimes(1);
         expect(loaded.calls.allArgs()).toEqual([[map], [map]]);
     });
 
     it('queues quick job starts in click order using one minimap request', () => {
+        // assemble
         spyOn(nearestJobs, 'find').and.returnValue({ x: 10, y: 20, distance: 0 });
+
+        // act
         nearestJobs.start(1, 15);
         nearestJobs.start(2, 3600);
 
+        // assert
         expect(get).toHaveBeenCalledTimes(1);
         expect(queuedJobs).toEqual([]);
+
+        // act
         request.resolve(map);
+
+        // assert
         expect(queuedJobs).toEqual([1, 2]);
     });
 
     it('retries after transport and game errors without replaying failed actions', () => {
+        // assemble
         const failed = jasmine.createSpy('failed');
         const loaded = jasmine.createSpy('loaded');
+
+        // act
         nearestJobs.getMinimap(failed);
         nearestJobs.getMinimap(failed);
         request.reject();
 
+        // assert
+        expect(get).toHaveBeenCalledTimes(1);
+        expect(failed).not.toHaveBeenCalled();
+
+        // act
         nearestJobs.getMinimap(failed);
         request.resolve({ ...map, error: true });
+
+        // assert
         expect(showError).toHaveBeenCalledOnceWith('translation 228');
 
+        // act
         nearestJobs.getMinimap(loaded);
         request.resolve(map);
+
+        // assert
         expect(get).toHaveBeenCalledTimes(3);
         expect(failed).not.toHaveBeenCalled();
         expect(loaded).toHaveBeenCalledOnceWith(map);
     });
 
     it('shows the translated warning when neither a player position nor a queued destination is available', () => {
+        // assemble
+        // The nearestJobs fixture has no character position or queued tasks.
+
+        // act
         nearestJobs.openNearestJobWindowByProductId(42);
         request.resolve(map);
 
+        // assert
         expect(showError).toHaveBeenCalledOnceWith('translation 227');
         expect(track).not.toHaveBeenCalled();
     });
 
     it('tracks a throwing minimap callback once and still runs the next action', () => {
+        // assemble
         const loaded = jasmine.createSpy('loaded');
+
+        // act
         nearestJobs.getMinimap(throwError);
         nearestJobs.getMinimap(loaded);
+
+        // assert
         expect(track).not.toHaveBeenCalled();
 
+        // act
         request.resolve(map);
 
+        // assert
         expect(track).toHaveBeenCalledOnceWith(error);
         expect(loaded).toHaveBeenCalledOnceWith(map);
     });
 
     it('starts the next job even when reporting a minimap callback error throws', () => {
+        // assemble
         const reportError = new Error('error reporting failed');
         track.and.throwError(reportError);
         spyOn(nearestJobs, 'find').and.returnValue({ x: 10, y: 20, distance: 0 });
 
+        // act
         nearestJobs.getMinimap(throwError);
         nearestJobs.start(2, 3600);
         request.resolve(map);
 
+        // assert
         expect(queuedJobs).toEqual([2]);
         expect(track).toHaveBeenCalledOnceWith(error);
         expect(logError).toHaveBeenCalledOnceWith(jasmine.any(String), reportError);
     });
 
     it('tracks an error of the minimap callback once when the map is cached', () => {
+        // assemble
         nearestJobs.getMinimap();
         request.resolve(map);
 
+        // act
         nearestJobs.getMinimap(throwError);
 
+        // assert
         expect(track).toHaveBeenCalledOnceWith(error);
     });
 });
