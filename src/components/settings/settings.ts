@@ -16,6 +16,7 @@ import { TheWestWindow } from '../../@types/the-west';
 
 @singleton()
 export class Settings {
+    private warnedAboutInvalidSettings = false;
     private defaults: SettingValues = {
         [SettingBoolean.Wardrobe]: true,
         [SettingBoolean.MenuCraftButton]: true,
@@ -47,12 +48,18 @@ export class Settings {
     }
 
     get<T extends Setting>(setting: T): SettingValues[T] {
-        if (this.storage.has(StorageKey.settings)) {
-            const settings = this.storage.getObject<Partial<SettingValues>>(StorageKey.settings);
-            const value = settings[setting];
-            if (typeof value !== 'undefined') {
-                return value;
+        try {
+            const settings = this.storage.getObject<Partial<SettingValues> | null>(StorageKey.settings, {});
+            if (settings !== null && typeof settings === 'object' && !Array.isArray(settings)) {
+                return settings[setting] ?? this.defaults[setting];
             }
+        } catch (error) {
+            if (!(error instanceof SyntaxError)) throw error;
+        }
+
+        if (!this.warnedAboutInvalidSettings) {
+            this.logger.warn('Invalid saved settings, using defaults');
+            this.warnedAboutInvalidSettings = true;
         }
         return this.defaults[setting];
     }

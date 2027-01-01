@@ -11,11 +11,14 @@ import { Craft } from './components/craft/craft';
 import { DuelBar } from './components/duel-bar/duel-bar';
 import { Gui } from './components/gui/gui';
 import { Initializer } from './initializer';
+import { Logger } from './components/logger/logger';
 import { Mock } from 'ts-mocks';
 import { NearestJobs } from './components/nearest-jobs/nearest-jobs';
 import { Quests } from './components/quests/quests';
 import { SettingBoolean, SettingNumber, SettingString } from './components/settings/settings.types';
 import { Settings } from './components/settings/settings';
+import { Storage } from './components/storage/storage';
+import { StorageKey } from './components/storage/storage.types';
 import { TombolaExporter } from './components/tombola/tombola-exporter';
 import { Updater } from './components/updater/updater';
 
@@ -38,6 +41,12 @@ describe('Initializer', () => {
 
     beforeEach(() => {
         dependencyContainer = container.createChildContainer();
+        const items = new Map<string, string>();
+        const storage = new Mock<WindowLocalStorage['localStorage']>({
+            getItem: key => items.get(key) ?? null,
+            setItem: (key, value) => items.set(key, value),
+        });
+        dependencyContainer.register('localStorage', { useValue: storage.Object });
 
         updaterMock = new Mock<Updater>({
             init: Mock.ANY_FUNC,
@@ -109,7 +118,6 @@ describe('Initializer', () => {
         dependencyContainer.register(Chests, { useValue: chestsMock.Object });
         dependencyContainer.register(Quests, { useValue: questsMock.Object });
         dependencyContainer.register(Craft, { useValue: craftMock.Object });
-        dependencyContainer.register('localStorage', { useValue: localStorage });
         dependencyContainer.register('window', {
             useValue: windowMock.Object,
         });
@@ -145,13 +153,25 @@ describe('Initializer', () => {
         expect(initializer).toBeTruthy();
     });
 
-    it('starts with the saved language pack and preserves the other control values', () => {
-        const items = new Map<string, string>();
-        const storage = new Mock<WindowLocalStorage['localStorage']>({
-            getItem: key => items.get(key) ?? null,
-            setItem: (key, value) => items.set(key, value),
+    for (const value of ['null', '{']) {
+        it(`starts with defaults when saved settings are "${value}"`, () => {
+            const storage = dependencyContainer.resolve(Storage);
+            storage.setString(StorageKey.settings, value);
+            const warn = spyOn(Logger.prototype, 'warn');
+            languageMock.extend({ init: (_locale, cb) => cb() });
+
+            const initializer = dependencyContainer.resolve(Initializer);
+
+            expect(languageMock.Object.init).toHaveBeenCalledWith(automaticLanguage, jasmine.any(Function));
+            expect(guiMock.Object.init).toHaveBeenCalled();
+            expect(updaterMock.Object.init).toHaveBeenCalled();
+            expect(initializer.settings.get(SettingBoolean.Wardrobe)).toBeTrue();
+            expect(warn).toHaveBeenCalledTimes(1);
+            expect(storage.getString(StorageKey.settings)).toBe(value);
         });
-        dependencyContainer.register('localStorage', { useValue: storage.Object });
+    }
+
+    it('starts with the saved language pack and preserves the other control values', () => {
         windowMock.extend({
             MessageSuccess: jasmine.createSpy('MessageSuccess').and.returnValue({ show: () => undefined }),
         });
