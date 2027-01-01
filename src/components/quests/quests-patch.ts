@@ -72,11 +72,17 @@ function questRenderPatch(window: TheWestWindow, language: Language, config: Con
         const title = language.getTranslation(206);
         const href = twCalcLink(`${config.website}/quests/quest/${this.id}`, 'quest-book');
 
-        // Center the padded book image on the same 16px row as the game's hourglass.
+        // Size the link to the image without leaving space for a text baseline.
         const book = $('<a class="quest_calclink" target="_blank"></a>')
             .attr({ href, title })
-            .css({ float: 'right', display: 'flex', alignItems: 'center', height: 16 })
+            .css('display', 'flex')
             .append($('<img src="/images/items/yield/book_plain.png" width="20" height="20">').attr('alt', title));
-        this.el.find('.quest_description_container > .strong').append(book);
+
+        // The employer name is plain text. Center the icons together in their original right-float order.
+        const header = this.el.find('.quest_description_container > .strong');
+        $('<span>')
+            .css({ float: 'right', display: 'flex', flexDirection: 'row-reverse', alignItems: 'center' })
+            .append(header.children(), book)
+            .prependTo(header);
     };
 }
