@@ -1,16 +1,16 @@
+import { automaticLanguage, Language } from '../language/language';
 import { Config } from '../config/config';
 import { DuelBarPosition } from '../duel-bar/duel-bar.types';
 import { ErrorTracker } from '../error-tracker/error-tracker';
 import { getCheckboxRow } from '../tw2-window/checkbox-row';
 import { inject, singleton } from 'tsyringe';
-import { isBooleanSetting, isNumberSetting, Settings } from './settings';
-import { Language } from '../language/language';
+import { isBooleanSetting, isComboboxSetting, Settings } from './settings';
 import { LocalSettingsExporter } from './local-settings-exporter';
 import { LocalSettingsExporterWindow } from './local-settings-exporter-window';
 import { Logger } from '../logger/logger';
 import { NearestJobs } from '../nearest-jobs/nearest-jobs';
 import { NearestJobsBarPosition } from '../nearest-jobs/nearest-jobs.types';
-import { SettingAppearance, SettingBoolean, SettingController, SettingNumber } from './settings.types';
+import { SettingAppearance, SettingBoolean, SettingController, SettingNumber, SettingString } from './settings.types';
 import { TheWestWindow } from '../../@types/the-west';
 import { TW2WindowTranslation, TW2WindowView } from '../tw2-window/tw2-window.types';
 import { WestCalcWindowTab } from '../west-calc/west-calc-window.types';
@@ -49,7 +49,7 @@ export class SettingsView implements TW2WindowView<WestCalcWindowTab> {
         const elements: Array<SettingController> = [];
         const settings = this.getOptions();
         const options = $('<div></div>').css({ display: 'grid', gap: 6 });
-        const positions = $('<div></div>').css({ display: 'grid', gap: 6, marginTop: 4 });
+        const selectors = $('<div></div>').css({ display: 'grid', gap: 6, marginTop: 4 });
 
         if (!settings) {
             throw new Error('Setting component was not initialized!');
@@ -65,24 +65,27 @@ export class SettingsView implements TW2WindowView<WestCalcWindowTab> {
                         this.settings.save(elements);
                     });
 
-                elements.push({ ...appearance, controller: checkbox });
+                elements.push({ name, controller: checkbox });
                 options.append(getCheckboxRow($, checkbox, translation).attr('id', `TWCalc_Settings_${name}`));
-            } else if (isNumberSetting(appearance)) {
+            } else if (isComboboxSetting(appearance)) {
                 const { behaviour, translation, name } = appearance;
-                const combobox = new west.gui.Combobox<number>(`TWCalc_${name}`).setWidth(185);
+                const combobox = new west.gui.Combobox<number | string>(`TWCalc_${name}`).setWidth(185);
 
                 behaviour.options.forEach(option => {
                     combobox.addItem(option.value, option.translation);
                 });
 
-                combobox.select(this.settings.get(name));
+                const saved = this.settings.get(name);
+                const unknownPack =
+                    name === SettingString.LanguagePack && !behaviour.options.some(option => option.value === saved);
+                combobox.select(unknownPack ? automaticLanguage : saved);
                 combobox.addListener(() => {
                     this.settings.save(elements);
                 });
 
-                elements.push({ ...appearance, controller: combobox });
+                elements.push({ name, controller: combobox });
 
-                positions.append(
+                selectors.append(
                     $(`<div id="TWCalc_Settings_${name}"></div>`)
                         .css({ display: 'flex', flexDirection: 'column', gap: 4 })
                         .append($('<b></b>').text(translation), combobox.getMainDiv()),
@@ -113,7 +116,7 @@ export class SettingsView implements TW2WindowView<WestCalcWindowTab> {
 
         const controls = $('<div></div>')
             .css({ display: 'grid', gridTemplateColumns: '1fr 218px', gap: 16, alignItems: 'start' })
-            .append(options, positions);
+            .append(options, selectors);
         const mainDiv = $('<div></div>')
             .css({ display: 'grid', gap: 16, padding: 8 })
             .append(
@@ -152,6 +155,17 @@ export class SettingsView implements TW2WindowView<WestCalcWindowTab> {
                 name: SettingBoolean.WestCalc,
                 translation: this.language.getTranslation(184),
                 behaviour: { type: 'checkbox' },
+            },
+            {
+                name: SettingString.LanguagePack,
+                translation: this.language.getTranslation(269),
+                behaviour: {
+                    type: 'combobox',
+                    options: [
+                        { value: automaticLanguage, translation: this.language.getTranslation(270) },
+                        ...Array.from(this.config.languages, ([value, translation]) => ({ value, translation })),
+                    ],
+                },
             },
             {
                 name: SettingNumber.NearestJobsBar,

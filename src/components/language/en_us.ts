@@ -350,4 +350,8 @@ export default {
     lang_267: 'Time to full energy: {hours} h {minutes} min',
     // Second line of the health tooltip while recovering. Keep {hours} and {minutes}; either can be zero.
     lang_268: 'Time to full health: {hours} h {minutes} min',
+    // Settings label for the TW-Calc language selector.
+    lang_269: 'Language pack',
+    // First option in the language selector. Follow the game language when available.
+    lang_270: 'Automatic (game language)',
 };

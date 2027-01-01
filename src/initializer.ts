@@ -17,6 +17,7 @@ import { Logger } from './components/logger/logger';
 import { NearestJobs } from './components/nearest-jobs/nearest-jobs';
 import { Quests } from './components/quests/quests';
 import { Settings } from './components/settings/settings';
+import { SettingString } from './components/settings/settings.types';
 import { TombolaExporter } from './components/tombola/tombola-exporter';
 import { tw2patch } from './tw2-patch';
 import { Updater } from './components/updater/updater';
@@ -50,7 +51,7 @@ export class Initializer {
             this.logger.log('initializing tw-calc...');
             const api = this.registerApi();
             this.patch(this.window);
-            this.language.init(() => {
+            this.language.init(this.settings.get(SettingString.LanguagePack), () => {
                 if (api) {
                     this.setGui(api);
                 }

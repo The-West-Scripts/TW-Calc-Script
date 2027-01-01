@@ -8,6 +8,13 @@ import { StorageKey } from '../storage/storage.types';
 import { TheWestWindow } from '../../@types/the-west';
 
 const fetchTimeout = 4000;
+const defaultLocale = 'en_US';
+export const automaticLanguage = 'auto';
+
+interface CachedLanguagePack {
+    locale: string;
+    pack: LanguagePack;
+}
 
 export function formatTranslation(template: string, values: Record<string, string | number>): string {
     return template.replace(/\{(\w+)\}/g, (placeholder, name: string) =>
@@ -38,6 +45,7 @@ function withLegacyTemplates(pack: LanguagePack): LanguagePack {
 @singleton()
 export class Language {
     private languagePack?: LanguagePack;
+    private locale = defaultLocale;
     private cb?: () => void;
 
     constructor(
@@ -47,16 +55,12 @@ export class Language {
         private readonly logger: Logger,
     ) {}
 
-    /**
-     * Initialize the language service.
-     * Fetch the language pack from the server.
-     */
-    init(cb: () => void): void {
+    init(preferredLocale: string, cb: () => void): void {
         this.logger.log('initializing language service...');
         this.cb = cb;
+        this.locale = this.getAvailableLocale(preferredLocale);
 
         if (!this.storage.has(StorageKey.languagePackLastUpdate) || !this.storage.has(StorageKey.languagePack)) {
-            // fetch lang pack
             this.fetch();
             return;
         }
@@ -65,22 +69,24 @@ export class Language {
         const today = new Date();
         const diffDays = Math.ceil(Math.abs(today.getTime() - updateDate.getTime()) / (1000 * 3600 * 24));
 
-        // check if the language pack from storage is not too old
-        // if yes, fetch the new one
         if (diffDays > 5) {
-            // fetch lang pack
             this.logger.log('language pack is too old');
             this.fetch();
             return;
         }
-        // use old lang pack from local storage
-        this.logger.log('using language pack from storage');
+
         try {
-            this.use(this.storage.getObject(StorageKey.languagePack));
+            // Older caches contain only the pack, with no locale to verify.
+            const cached = this.storage.getObject<CachedLanguagePack>(StorageKey.languagePack);
+            if (cached?.locale === this.locale && cached.pack) {
+                this.logger.log('using language pack from storage');
+                this.use(cached.pack);
+                return;
+            }
         } catch (e) {
-            this.logger.error('error while loading a language pack, using en_us...', e);
-            this.use(en_us);
+            this.logger.error('error while loading a cached language pack, fetching a new one...', e);
         }
+        this.fetch();
     }
 
     /**
@@ -116,7 +122,10 @@ export class Language {
             return this.logger.warn('not overwriting language pack since it is already loaded');
         }
         this.logger.log('loading and storing language pack...', languagePack);
-        this.storage.setObject(StorageKey.languagePack, languagePack);
+        this.storage.setObject<CachedLanguagePack>(StorageKey.languagePack, {
+            locale: this.locale,
+            pack: languagePack,
+        });
 
         const today = new Date();
         const updateDate = `${today.getMonth() + 1}/${today.getDate()}/${today.getFullYear()}`;
@@ -140,13 +149,11 @@ export class Language {
 
     private fetch(): void {
         this.logger.log('fetching language pack from the server...');
-        const locale = this.getAvailableLocale();
-
         this.window.$.ajax({
             url:
                 this.config.website +
                 '/service/get-script-language-pack?lang=' +
-                locale +
+                this.locale +
                 '&' +
                 new Date().toDateString() +
                 '&' +
@@ -159,7 +166,12 @@ export class Language {
         setTimeout(() => this.use(en_us), fetchTimeout);
     }
 
-    private getAvailableLocale(): string {
-        return this.config.languages.indexOf(this.window.Game.locale) !== -1 ? this.window.Game.locale : 'en_US';
+    private getAvailableLocale(preferredLocale: string): string {
+        if (this.config.languages.has(preferredLocale)) return preferredLocale;
+        if (preferredLocale !== automaticLanguage) {
+            this.logger.warn('Unsupported language pack, using game language', preferredLocale);
+        }
+        const { locale } = this.window.Game;
+        return this.config.languages.has(locale) ? locale : defaultLocale;
     }
 }

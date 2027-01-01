@@ -6,7 +6,7 @@ import { ImporterView } from '../importer/importer-view';
 import { Language } from '../language/language';
 import { Logger } from '../logger/logger';
 import { NotepadView } from '../notepad/notepad-view';
-import { SettingBoolean, SettingNumber } from '../settings/settings.types';
+import { Setting } from '../settings/settings.types';
 import { SettingsView } from '../settings/settings-view';
 import { TheWestWindow } from '../../@types/the-west';
 import { TombolaViewFactory } from '../tombola/tombola-view-factory';
@@ -46,7 +46,7 @@ export class WestCalcWindow extends TW2Window<WestCalcWindowTab> {
         this.getMainDiv().find('#tab_import').css('margin', 0);
     }
 
-    openSettings(highlight?: SettingBoolean | SettingNumber): void {
+    openSettings(highlight?: Setting): void {
         this.open({ tab: WestCalcWindowTab.Settings });
 
         if (highlight) {

@@ -1,6 +1,6 @@
 import { tw2gui } from '../../@types/the-west';
 
-export type Setting = SettingBoolean | SettingNumber;
+export type Setting = SettingBoolean | SettingNumber | SettingString;
 
 export enum SettingBoolean {
     Wardrobe = 'Wardrobe',
@@ -15,6 +15,10 @@ export enum SettingNumber {
     DuelBar = 'DuelBar', // renamed from duelBar
 }
 
+export enum SettingString {
+    LanguagePack = 'LanguagePack',
+}
+
 export interface SettingValues {
     [SettingBoolean.Wardrobe]: boolean;
     [SettingBoolean.MenuCraftButton]: boolean;
@@ -23,13 +27,12 @@ export interface SettingValues {
     [SettingBoolean.WestCalc]: boolean;
     [SettingNumber.NearestJobsBar]: number;
     [SettingNumber.DuelBar]: number;
+    [SettingString.LanguagePack]: string;
 }
 
 export type SettingBehaviour<SettingName extends Setting = Setting> = SettingName extends SettingBoolean
     ? SettingCheckbox
-    : SettingName extends SettingNumber
-      ? SettingCombobox
-      : never;
+    : SettingCombobox<SettingValues[SettingName]>;
 
 export interface SettingAppearance<SettingName extends Setting = Setting> {
     name: SettingName;
@@ -37,26 +40,21 @@ export interface SettingAppearance<SettingName extends Setting = Setting> {
     behaviour: SettingBehaviour<SettingName>;
 }
 
-export interface SettingController<SettingName extends Setting = Setting> extends SettingAppearance<SettingName> {
-    controller: Controller<SettingName>;
+export interface SettingController {
+    name: Setting;
+    controller: tw2gui.Checkbox | tw2gui.Combobox<number | string>;
 }
-
-export type Controller<SettingName extends Setting = Setting> = SettingName extends SettingBoolean
-    ? tw2gui.Checkbox
-    : SettingName extends SettingNumber
-      ? tw2gui.Combobox<any>
-      : never;
 
 export interface SettingCheckbox {
     type: 'checkbox';
 }
 
-export interface SettingComboboxOption {
-    value: number;
+export interface SettingComboboxOption<T> {
+    value: T;
     translation: string;
 }
 
-export interface SettingCombobox {
+export interface SettingCombobox<T> {
     type: 'combobox';
-    options: Array<SettingComboboxOption>;
+    options: Array<SettingComboboxOption<T>>;
 }

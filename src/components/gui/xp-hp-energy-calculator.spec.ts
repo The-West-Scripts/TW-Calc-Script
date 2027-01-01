@@ -38,15 +38,18 @@ describe('XpHpEnergyCalculator', () => {
             has: () => true,
             getString: () => new Date().toISOString(),
             getObject: jasmine.createSpy('getObject').and.returnValue({
-                lang_100: 'Energie',
-                lang_101: 'Std.',
-                lang_102: 'Min.',
-                lang_104: 'Gesundheit:',
-                lang_268: '{minutes} min + {hours} h',
+                locale: 'de_DE',
+                pack: {
+                    lang_100: 'Energie',
+                    lang_101: 'Std.',
+                    lang_102: 'Min.',
+                    lang_104: 'Gesundheit:',
+                    lang_268: '{minutes} min + {hours} h',
+                },
             }),
         });
         const language = new Language(window, new Config(), storage.Object, logger);
-        language.init(() => undefined);
+        language.init('de_DE', () => undefined);
         const calculator = new XpHpEnergyCalculator(
             window,
             language,
