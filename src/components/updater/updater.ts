@@ -1,4 +1,5 @@
 import { CatchErrors } from '../error-tracker/catch-errors';
+import { checkForUpdates, getUpdateUrl, showUpdateLink } from './update-check';
 import { Component } from '../component.types';
 import { Config } from '../config/config';
 import { ErrorTracker } from '../error-tracker/error-tracker';
@@ -23,91 +24,58 @@ export class Updater implements Component {
 
     @CatchErrors('Updater.init')
     init(): void {
-        this.window.$.get(
-            this.config.website + '/service/updater',
-            {
-                name: this.window.Character.name,
-                id: this.window.Character.playerId,
-                world: this.window.Game.gameURL,
-                locale: this.window.Game.locale,
-                TWCalc: this.getVersion(),
-            },
-            () => undefined,
-            'jsonp',
-        );
+        // Join a pending recovery check or start a new one with the loaded translations.
+        checkForUpdates(this.window, this.config.version, (response, version, showPrompt) => {
+            // The server can invalidate translations independently of a script release.
+            this.resetLanguagePack(response);
+            if (showPrompt) this.showUpdaterWindow(response, version);
+        });
     }
 
-    callback(updaterResponse: UpdaterResponse): void {
+    private resetLanguagePack(updaterResponse: UpdaterResponse): void {
+        // A storage failure must not prevent the player from downloading a fix.
         try {
-            const version = this.getVersion();
-            if (updaterResponse.version !== version && updaterResponse.beta_version != version) {
-                this.showUpdaterWindow(updaterResponse);
-            }
-
+            // Reuse the cached pack until the service changes its reset marker.
             if (
-                !this.storage.has(StorageKey.languagePackReset) ||
-                this.storage.getNumber(StorageKey.languagePackReset) !== Number(updaterResponse.reset_language_pack)
+                this.storage.has(StorageKey.languagePackReset) &&
+                this.storage.getNumber(StorageKey.languagePackReset) === Number(updaterResponse.reset_language_pack)
             ) {
-                this.logger.log('language pack reset');
-                this.storage.remove(StorageKey.languagePackLastUpdate);
-                this.storage.setString(StorageKey.languagePackReset, updaterResponse.reset_language_pack);
-            }
-        } catch (err) {
-            this.logger.error(
-                'Updater error. Your TW-Calc might be updated, check the latest version on the website!',
-                err,
-            );
-        }
-    }
-
-    private showUpdaterWindow(updaterResponse: UpdaterResponse): void {
-        const { west } = this.window;
-        const currentVersion = this.getVersion();
-
-        if (west.gui.Dialog !== undefined) {
-            new west.gui.Dialog(
-                this.language.getTranslation(78),
-                `<div class="txcenter">${this.language.getTranslation(
-                    77,
-                )}</div><div><br />${this.language.getTranslation(
-                    79,
-                )}: ${currentVersion}<br />${this.language.getTranslation(111)}: ${
-                    updaterResponse.version
-                }<br/></br><b>${this.language.getTranslation(112)}?</b></br>${updaterResponse.news}</div>`,
-                west.gui.Dialog.SYS_WARNING,
-            )
-                .addButton(this.language.getTranslation(240), () => this.doUpdate())
-                .addButton(this.language.getTranslation(80), () => undefined)
-                .show();
-        } else {
-            const doUpdate = confirm(
-                this.language.getTranslation(77) +
-                    '\n\n' +
-                    this.language.getTranslation(79) +
-                    ': ' +
-                    this.getVersion() +
-                    '\n' +
-                    this.language.getTranslation(111) +
-                    ': ' +
-                    updaterResponse.version,
-            );
-
-            if (!doUpdate) {
                 return;
             }
 
-            this.doUpdate();
+            // Expire the pack for the next startup without changing the current UI.
+            this.logger.log('language pack reset');
+            this.storage.remove(StorageKey.languagePackLastUpdate);
+            this.storage.setString(StorageKey.languagePackReset, updaterResponse.reset_language_pack);
+        } catch (err) {
+            this.logger.error('Failed to reset the language pack after checking for updates', err);
         }
     }
 
-    /** Version without the commit sha that dev builds have after "+". */
-    private getVersion(): string {
-        return this.config.version.split('+')[0];
-    }
+    private showUpdaterWindow(updaterResponse: UpdaterResponse, currentVersion: string): void {
+        // Preserve the player's language when the game dialog or its popup is unavailable.
+        const showLink = () =>
+            showUpdateLink(this.window.document, currentVersion, updaterResponse.version, id =>
+                this.language.getTranslation(id),
+            );
+        const Dialog = this.window.west?.gui?.Dialog;
+        if (!Dialog) return showLink();
 
-    private doUpdate(): void {
-        const updateUrl = `${this.config.updateUrl}?t=${Date.now()}`;
-        this.logger.log(`opening update url... (${updateUrl})`);
-        this.window.open(updateUrl);
+        // Show release notes and let the player choose when to install.
+        new Dialog(
+            this.language.getTranslation(78),
+            `<div class="txcenter">${this.language.getTranslation(77)}</div><div><br />${this.language.getTranslation(
+                79,
+            )}: ${currentVersion}<br />${this.language.getTranslation(111)}: ${
+                updaterResponse.version
+            }<br/></br><b>${this.language.getTranslation(112)}?</b></br>${updaterResponse.news}</div>`,
+            Dialog.SYS_WARNING,
+        )
+            .addButton(this.language.getTranslation(240), () => {
+                // A browser policy can still block the popup even from a game button.
+                if (!this.window.open(getUpdateUrl())) showLink();
+            })
+            .addButton(this.language.getTranslation(80), () => undefined)
+            .show();
     }
 }

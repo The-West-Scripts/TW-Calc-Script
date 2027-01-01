@@ -9,6 +9,7 @@
 // @include	https://*.the-west.*.com/game.php*
 // @include	https://*.tw.innogames.*/game.php*
 // @exclude https://classic.the-west.net*
+// @updateURL https://tw-calc.net/script/TW-Calc.user.js
 // @downloadURL https://tw-calc.net/script/TW-Calc.user.js
 // @grant none
 // ==/UserScript==
