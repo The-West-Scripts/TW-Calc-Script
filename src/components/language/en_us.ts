@@ -31,7 +31,7 @@ export default {
     // Battle Calc input for the character's level, not their dueling level.
     lang_30: 'Level',
     // Heading for the attacker's stats in Battle Calc and My Character.
-    lang_31: 'Attacking a fort',
+    lang_31: 'Fort battle attack',
     // Battle Calc section containing level, weapon damage, class, and position.
     lang_32: 'Character',
     // Heading for the defender's stats in Battle Calc and My Character.
