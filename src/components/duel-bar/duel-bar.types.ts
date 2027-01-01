@@ -10,7 +10,7 @@ export interface DuelSearchResponse {
     error?: false;
     oplist: {
         pclist: Array<DuelWindowPlayer>;
-        next?: boolean;
+        next?: boolean | number;
     };
 }
 

@@ -222,7 +222,7 @@ function loadNearbyPlayers(
                     }
                 });
 
-                if (output.length >= maxPlayers || !players.length || next === false) {
+                if (output.length >= maxPlayers || !players.length || !next) {
                     sortPlayersByDistance(w, output);
                     callback(output);
                 } else {

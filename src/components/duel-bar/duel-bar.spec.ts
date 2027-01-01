@@ -72,15 +72,17 @@ describe('DuelBar', () => {
         expect(post).toHaveBeenCalledTimes(3);
     });
 
-    it('does not request another page after the last nonempty page, even below the player limit', () => {
-        const loaded = jasmine.createSpy('loaded');
-        const player = { player_id: 1 };
-        duelBar['loadNearbyPlayers'](loaded);
-        respond({ oplist: { pclist: [player], next: true } });
-        expect(post.calls.mostRecent().args[1]).toEqual({ page: 1 });
-        respond({ oplist: { pclist: [player], next: false } });
+    for (const next of [false, 0, undefined]) {
+        it(`stops at a nonempty final page when next is ${next}`, () => {
+            const loaded = jasmine.createSpy('loaded');
+            const player = { player_id: 1 };
+            duelBar['loadNearbyPlayers'](loaded);
+            respond({ oplist: { pclist: [player], next: true } });
+            expect(post.calls.mostRecent().args[1]).toEqual({ page: 1 });
+            respond({ oplist: { pclist: [player], next } });
 
-        expect(post).toHaveBeenCalledTimes(2);
-        expect(loaded).toHaveBeenCalledOnceWith([player]);
-    });
+            expect(post).toHaveBeenCalledTimes(2);
+            expect(loaded).toHaveBeenCalledOnceWith([player]);
+        });
+    }
 });
