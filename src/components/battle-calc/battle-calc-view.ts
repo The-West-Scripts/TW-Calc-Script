@@ -191,7 +191,7 @@ export class BattleCalcView implements TW2WindowView<WestCalcWindowTab>, Compone
         );
 
         characterFrame.appendToContentPane(
-            '<div style="font-weight: bold;">' + this.language.getTranslation(32) + '</div>',
+            '<div style="font-weight: bold;">' + this.language.getTranslation(46) + '</div>',
         );
 
         const characterCombobox = new west.gui.Combobox<string>('TWCalc_Character').setWidth(100);
